@@ -1,0 +1,349 @@
+{
+  "dataset": "criteo",
+  "outcome": "visit",
+  "created_at": "2026-12-12T19:35:06.124399+00:00",
+  "n_dev": 1677580,
+  "cv_folds": 3,
+  "objective": "mean Qini area over treated arms (x1000), out-of-fold",
+  "all_configs": [
+    {
+      "config": {
+        "learner": "random",
+        "base": "none",
+        "params": {}
+      },
+      "cv_qini_x1000": 0.09633159127530926,
+      "seconds": 0.8
+    },
+    {
+      "config": {
+        "learner": "blanket",
+        "base": "none",
+        "params": {}
+      },
+      "cv_qini_x1000": 0.030983300558752282,
+      "seconds": 0.8
+    },
+    {
+      "config": {
+        "learner": "propensity",
+        "base": "lgbm",
+        "params": {
+          "learning_rate": 0.1,
+          "min_child_samples": 1000,
+          "n_estimators": 200,
+          "num_leaves": 15
+        }
+      },
+      "cv_qini_x1000": 3.0033763523288,
+      "seconds": 17.2
+    },
+    {
+      "config": {
+        "learner": "propensity",
+        "base": "lgbm",
+        "params": {
+          "learning_rate": 0.1,
+          "min_child_samples": 5000,
+          "n_estimators": 200,
+          "num_leaves": 31
+        }
+      },
+      "cv_qini_x1000": 3.014172556902278,
+      "seconds": 28.1
+    },
+    {
+      "config": {
+        "learner": "s_learner",
+        "base": "lgbm",
+        "params": {
+          "learning_rate": 0.1,
+          "min_child_samples": 1000,
+          "n_estimators": 200,
+          "num_leaves": 15
+        }
+      },
+      "cv_qini_x1000": 3.2574874784324974,
+      "seconds": 22.3
+    },
+    {
+      "config": {
+        "learner": "s_learner",
+        "base": "lgbm",
+        "params": {
+          "learning_rate": 0.1,
+          "min_child_samples": 5000,
+          "n_estimators": 200,
+          "num_leaves": 31
+        }
+      },
+      "cv_qini_x1000": 3.1301601936964154,
+      "seconds": 34.7
+    },
+    {
+      "config": {
+        "learner": "t_learner",
+        "base": "lgbm",
+        "params": {
+          "learning_rate": 0.1,
+          "min_child_samples": 1000,
+          "n_estimators": 200,
+          "num_leaves": 15
+        }
+      },
+      "cv_qini_x1000": 2.5837077402920294,
+      "seconds": 24.0
+    },
+    {
+      "config": {
+        "learner": "t_learner",
+        "base": "lgbm",
+        "params": {
+          "learning_rate": 0.1,
+          "min_child_samples": 5000,
+          "n_estimators": 200,
+          "num_leaves": 31
+        }
+      },
+      "cv_qini_x1000": 2.51314946940371,
+      "seconds": 43.5
+    },
+    {
+      "config": {
+        "learner": "t_learner",
+        "base": "logit",
+        "params": {
+          "alpha": 1.0
+        }
+      },
+      "cv_qini_x1000": 3.133019857863327,
+      "seconds": 6.0
+    },
+    {
+      "config": {
+        "learner": "transformed_outcome",
+        "base": "lgbm",
+        "params": {
+          "learning_rate": 0.1,
+          "min_child_samples": 1000,
+          "n_estimators": 200,
+          "num_leaves": 15
+        }
+      },
+      "cv_qini_x1000": 2.4838749176746844,
+      "seconds": 15.8
+    },
+    {
+      "config": {
+        "learner": "transformed_outcome",
+        "base": "lgbm",
+        "params": {
+          "learning_rate": 0.1,
+          "min_child_samples": 5000,
+          "n_estimators": 200,
+          "num_leaves": 31
+        }
+      },
+      "cv_qini_x1000": 2.866321100622881,
+      "seconds": 40.3
+    },
+    {
+      "config": {
+        "learner": "transformed_outcome",
+        "base": "ridge",
+        "params": {
+          "alpha": 1.0
+        }
+      },
+      "cv_qini_x1000": 2.902284013436425,
+      "seconds": 2.2
+    },
+    {
+      "config": {
+        "learner": "x_learner",
+        "base": "lgbm",
+        "params": {
+          "learning_rate": 0.1,
+          "min_child_samples": 1000,
+          "n_estimators": 200,
+          "num_leaves": 15
+        }
+      },
+      "cv_qini_x1000": 3.0147391677402964,
+      "seconds": 48.7
+    },
+    {
+      "config": {
+        "learner": "x_learner",
+        "base": "lgbm",
+        "params": {
+          "learning_rate": 0.1,
+          "min_child_samples": 5000,
+          "n_estimators": 200,
+          "num_leaves": 31
+        }
+      },
+      "cv_qini_x1000": 3.232246145208571,
+      "seconds": 81.8
+    },
+    {
+      "config": {
+        "learner": "x_learner",
+        "base": "logit",
+        "params": {
+          "alpha": 1.0
+        },
+        "reg_base": "ridge",
+        "reg_params": {
+          "alpha": 1.0
+        }
+      },
+      "cv_qini_x1000": 2.9287555968787853,
+      "seconds": 8.0
+    },
+    {
+      "config": {
+        "learner": "dr_learner",
+        "base": "lgbm",
+        "params": {
+          "learning_rate": 0.1,
+          "min_child_samples": 1000,
+          "n_estimators": 200,
+          "num_leaves": 15
+        }
+      },
+      "cv_qini_x1000": 2.3555473619746152,
+      "seconds": 50.9
+    },
+    {
+      "config": {
+        "learner": "dr_learner",
+        "base": "lgbm",
+        "params": {
+          "learning_rate": 0.1,
+          "min_child_samples": 5000,
+          "n_estimators": 200,
+          "num_leaves": 31
+        }
+      },
+      "cv_qini_x1000": 2.679010253850854,
+      "seconds": 96.3
+    },
+    {
+      "config": {
+        "learner": "dr_learner",
+        "base": "logit",
+        "params": {
+          "alpha": 1.0
+        },
+        "reg_base": "ridge",
+        "reg_params": {
+          "alpha": 1.0
+        }
+      },
+      "cv_qini_x1000": 2.91909355095794,
+      "seconds": 9.4
+    }
+  ],
+  "best_per_learner": {
+    "random": {
+      "config": {
+        "learner": "random",
+        "base": "none",
+        "params": {}
+      },
+      "cv_qini_x1000": 0.09633159127530926,
+      "seconds": 0.8
+    },
+    "blanket": {
+      "config": {
+        "learner": "blanket",
+        "base": "none",
+        "params": {}
+      },
+      "cv_qini_x1000": 0.030983300558752282,
+      "seconds": 0.8
+    },
+    "propensity": {
+      "config": {
+        "learner": "propensity",
+        "base": "lgbm",
+        "params": {
+          "learning_rate": 0.1,
+          "min_child_samples": 5000,
+          "n_estimators": 200,
+          "num_leaves": 31
+        }
+      },
+      "cv_qini_x1000": 3.014172556902278,
+      "seconds": 28.1
+    },
+    "s_learner": {
+      "config": {
+        "learner": "s_learner",
+        "base": "lgbm",
+        "params": {
+          "learning_rate": 0.1,
+          "min_child_samples": 1000,
+          "n_estimators": 200,
+          "num_leaves": 15
+        }
+      },
+      "cv_qini_x1000": 3.2574874784324974,
+      "seconds": 22.3
+    },
+    "t_learner": {
+      "config": {
+        "learner": "t_learner",
+        "base": "logit",
+        "params": {
+          "alpha": 1.0
+        }
+      },
+      "cv_qini_x1000": 3.133019857863327,
+      "seconds": 6.0
+    },
+    "transformed_outcome": {
+      "config": {
+        "learner": "transformed_outcome",
+        "base": "ridge",
+        "params": {
+          "alpha": 1.0
+        }
+      },
+      "cv_qini_x1000": 2.902284013436425,
+      "seconds": 2.2
+    },
+    "x_learner": {
+      "config": {
+        "learner": "x_learner",
+        "base": "lgbm",
+        "params": {
+          "learning_rate": 0.1,
+          "min_child_samples": 5000,
+          "n_estimators": 200,
+          "num_leaves": 31
+        }
+      },
+      "cv_qini_x1000": 3.232246145208571,
+      "seconds": 81.8
+    },
+    "dr_learner": {
+      "config": {
+        "learner": "dr_learner",
+        "base": "logit",
+        "params": {
+          "alpha": 1.0
+        },
+        "reg_base": "ridge",
+        "reg_params": {
+          "alpha": 1.0
+        }
+      },
+      "cv_qini_x1000": 2.91909355095794,
+      "seconds": 9.4
+    }
+  },
+  "selected_strategy": "s_learner",
+  "champion_uplift_learner": "s_learner"
+}
