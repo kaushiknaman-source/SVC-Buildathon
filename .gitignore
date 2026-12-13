@@ -6,7 +6,7 @@ __pycache__/
 data/raw/
 data/processed/
 data/splits/
-models/
+/models/
 *.db
 node_modules/
 frontend/dist/

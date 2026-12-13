@@ -1,0 +1,22 @@
+# Render Blueprint: one free web service running the public read-only demo.
+# Deploy: https://render.com/deploy?repo=https://github.com/kaushiknaman-source/SVC-Buildathon
+services:
+  - type: web
+    name: incremental
+    runtime: docker
+    plan: free
+    dockerfilePath: ./deploy/Dockerfile
+    dockerContext: .
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: INCREMENTAL_DEMO_MODE
+        value: "1"
+      # Optional free AI writing model (OpenAI-compatible, e.g. Groq or Google Gemini).
+      # Leave empty for the labelled templates; set the values in the Render dashboard, never in git.
+      - key: INCREMENTAL_LLM_BASE_URL
+        sync: false
+      - key: INCREMENTAL_LLM_MODEL
+        sync: false
+      - key: INCREMENTAL_LLM_API_KEY
+        sync: false

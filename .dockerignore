@@ -1,0 +1,13 @@
+.git
+.venv
+**/node_modules
+**/__pycache__
+frontend/dist
+data
+models
+build
+.env
+*.db
+docs/submission
+docs/screenshots
+reports/experiments

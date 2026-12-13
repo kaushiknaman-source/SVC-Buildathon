@@ -1,0 +1,11 @@
+{
+  "champion": "transformed_outcome",
+  "selected_strategy": "transformed_outcome",
+  "config": {
+    "learner": "transformed_outcome",
+    "base": "ridge",
+    "params": {
+      "alpha": 10.0
+    }
+  }
+}
