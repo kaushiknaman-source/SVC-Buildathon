@@ -100,7 +100,7 @@ python -m pytest -q
 | FastAPI backend, SQLite (plans, approvals, leads, drafts, campaigns, audit log) | `backend/app/main.py`, `db.py` |
 | Leads, lead scoring, follow-up assistant, dashboard | `backend/app/leads.py` |
 | Content assistant, social planner, campaign generator | `backend/app/studio.py`, `genai.py` |
-| Public demo package (Hugging Face Spaces, Docker) | `deploy/` |
+| Public demo (Docker, Render blueprint) | `deploy/`, `render.yaml` |
 | React + TypeScript + Tailwind + Recharts UI | `frontend/src/` |
 
 Architecture, diagrams and design decisions: [docs/architecture.md](docs/architecture.md). Datasets: [docs/datasheets.md](docs/datasheets.md).
@@ -115,9 +115,9 @@ Submission document (12 sections, with screenshots): [docs/submission/Incrementa
 
 Raw data is not committed. `ml.cli download` fetches it. No personal data is used. Uploaded customer lists are rejected if they contain e-mail, phone, name or similar columns.
 
-## Public demo (Hugging Face Spaces)
+## Public demo (free hosting on Render)
 
-`python deploy/build_space.py build/space` assembles a Docker Space: the committed source, the trained Hillstrom models and the locked split indices. During the build the Space downloads the public Hillstrom data from its publisher, checks its SHA-256 against the file the models were trained on, and verifies the locked split. The demo runs with `INCREMENTAL_DEMO_MODE=1`: uploads are off, approvals need no key, data is shared and resets on restart.
+`render.yaml` deploys a free Render web service from this repository ([one-click Blueprint](https://render.com/deploy?repo=https://github.com/kaushiknaman-source/SVC-Buildathon)). The image (`deploy/Dockerfile`) builds the web app, downloads the public Hillstrom data from its publisher, checks its SHA-256 against the file the models were trained on, verifies the locked split, and installs the model artefacts from `deploy/artifacts/` (2.4 MB, exported with `python deploy/export_artifacts.py`; they contain no dataset columns, which are rejoined from the download). It runs with `INCREMENTAL_DEMO_MODE=1`: uploads are off, approvals need no key, and data is shared and resets on restart. The free instance sleeps after 15 idle minutes, so the first visit can take about a minute. The same Dockerfile runs on any Docker host (`docker build -f deploy/Dockerfile .`).
 
 ## Limitations
 
