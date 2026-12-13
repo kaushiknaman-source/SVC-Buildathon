@@ -2,6 +2,8 @@
 
 **SVC Buildathon 2026 · Problem Statement 02 (AI-Powered Business Growth & Marketing Automation) · Team: acoustic brainrots**
 
+**Live demo:** https://incremental-ff0y.onrender.com (free hosting: the first visit after 15 idle minutes takes about a minute to wake up) · **Submission document:** [PDF](docs/submission/Incremental_acoustic_brainrots.pdf)
+
 Most marketing tools score *who is likely to buy*. Many of those people would buy anyway. Incremental estimates
 **how much each message changes each customer's behaviour** (the *uplift*). It then plans a campaign under a budget:
 **who to contact and which message to send**. Every strategy is compared, with confidence intervals, on a locked
