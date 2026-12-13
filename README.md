@@ -77,6 +77,7 @@ python -m pytest -q
 | React + TypeScript + Tailwind + Recharts UI | `frontend/src/` |
 
 Architecture, diagrams and design decisions: [docs/architecture.md](docs/architecture.md). Datasets: [docs/datasheets.md](docs/datasheets.md).
+Submission document (12 sections, with screenshots): [docs/submission/Incremental_acoustic_brainrots.pdf](docs/submission/Incremental_acoustic_brainrots.pdf).
 
 ## Data and licences
 
@@ -97,4 +98,4 @@ Raw data is not committed. `ml.cli download` fetches it. No personal data is use
 
 ## Team
 
-acoustic brainrots: Naman Kaushik and TODO-add-your-name. Code licence: MIT (see `LICENSE`). Datasets keep their own licences.
+acoustic brainrots: Naman Kaushik and Krishnaditya Singh. Code licence: MIT (see `LICENSE`). Datasets keep their own licences.

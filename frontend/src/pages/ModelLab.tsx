@@ -133,8 +133,8 @@ function PolicyCard({ ev }: { ev: Evaluation }) {
         )}
       </div>
       <div className="mt-4"><Note>
-        Both columns are shown on purpose. The test set is the pre-registered result; it is small, so its intervals are wide.
-        The out-of-fold estimate uses 4× more customers but is slightly optimistic, because settings were chosen on those folds. {ev.cv_policy?.caveat}
+        Both columns are shown on purpose. The locked test set is the pre-registered result.
+        The out-of-fold estimate uses 4× more customers but is slightly optimistic, because settings were chosen on those folds.
       </Note></div>
     </Card>
   )
@@ -170,11 +170,11 @@ function CalibrationCard({ ev, arm }: { ev: Evaluation; arm: string }) {
             <ZAxis dataKey="n" range={[60, 60]} />
             <ReferenceLine segment={[{ x: -lim, y: -lim }, { x: lim, y: lim }]} stroke="#94a3b8" strokeDasharray="4 4" />
             <Tooltip formatter={(v) => `${Number(v).toFixed(2)}`} />
-            <Scatter data={data} fill="#2563eb" />
+            <Scatter data={data} fill="#2563eb" isAnimationActive={false} />
           </ScatterChart>
         </ResponsiveContainer>
       </div>
-      <Note>Each group has ~{data[0]?.n ?? 0} test customers. Observed uplift per group is noisy, so expect scatter around the diagonal.</Note>
+      <Note>Each group has ~{fmt(data[0]?.n ?? 0)} test customers. Observed uplift per group is noisy, so expect scatter around the diagonal.</Note>
     </Card>
   )
 }

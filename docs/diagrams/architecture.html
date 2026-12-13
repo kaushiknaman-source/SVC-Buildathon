@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>Incremental architecture</title>
+<style>
+  body { margin:0; font-family: "Segoe UI", Arial, sans-serif; background:#fff; color:#0f172a; }
+  #d { width: 1200px; padding: 28px; box-sizing: border-box; }
+  .row { display:flex; gap:18px; align-items:stretch; }
+  .lane { flex:1; border:1.5px solid #cbd5e1; border-radius:12px; padding:14px; background:#f8fafc; }
+  .lane h3 { margin:0 0 10px; font-size:14px; letter-spacing:.04em; text-transform:uppercase; color:#475569; }
+  .box { background:#fff; border:1.5px solid #94a3b8; border-radius:8px; padding:8px 10px; margin-bottom:8px; font-size:13.5px; line-height:1.35; }
+  .box b { display:block; font-size:14px; }
+  .box small { color:#475569; }
+  .ml .box { border-color:#2563eb; }
+  .ml { background:#eff6ff; border-color:#93c5fd; }
+  .app .box { border-color:#059669; }
+  .app { background:#ecfdf5; border-color:#6ee7b7; }
+  .ui .box { border-color:#7c3aed; }
+  .ui { background:#f5f3ff; border-color:#c4b5fd; }
+  .arrow { display:flex; align-items:center; font-size:28px; color:#64748b; }
+  .foot { margin-top:16px; font-size:13px; color:#334155; display:flex; gap:24px; }
+  .foot span { border-left:4px solid #94a3b8; padding-left:8px; }
+  .title { font-size:20px; font-weight:700; margin-bottom:14px; }
+</style></head>
+<body><div id="d">
+  <div class="title">Incremental: system architecture</div>
+  <div class="row">
+    <div class="lane">
+      <h3>1 · Data</h3>
+      <div class="box"><b>Hillstrom e-mail RCT</b><small>64,000 customers · 3 random arms</small></div>
+      <div class="box"><b>Criteo uplift v2.1</b><small>seeded 15% random sample · 2.1M rows</small></div>
+      <div class="box"><b>Download + validate</b><small>schema, rates and SHA-256 checks</small></div>
+      <div class="box"><b>Hash-locked 80/20 split</b><small>stratified by arm × outcome; test hash verified on every load</small></div>
+    </div>
+    <div class="arrow">&#10140;</div>
+    <div class="lane ml">
+      <h3>2 · ML pipeline (CLI, offline)</h3>
+      <div class="box"><b>Leakage-guarded features</b><small>outcomes and post-treatment columns blocked</small></div>
+      <div class="box"><b>3 baselines + 5 uplift learners</b><small>random · best e-mail · CRM response score<br>S · T · X · DR · transformed outcome</small></div>
+      <div class="box"><b>5-fold CV model selection</b><small>objective: out-of-fold Qini</small></div>
+      <div class="box"><b>Locked test, evaluated once</b><small>Qini, IPW policy value, bootstrap 95% CIs</small></div>
+      <div class="box"><b>Bootstrap ensemble + SHAP surrogate</b><small>per-customer ranges, drivers, segment rules</small></div>
+    </div>
+    <div class="arrow">&#10140;</div>
+    <div class="lane app">
+      <h3>3 · Backend (FastAPI)</h3>
+      <div class="box"><b>Model registry</b><small>champion, ensemble, reports (joblib / JSON)</small></div>
+      <div class="box"><b>Planner</b><small>budget · value · cost → who + which message</small></div>
+      <div class="box"><b>Strategy comparison</b><small>measured on held-out customers</small></div>
+      <div class="box"><b>SQLite</b><small>uploads · plans · recommendations · approvals · audit log</small></div>
+      <div class="box"><b>Guards</b><small>API key on writes · PII-column rejection · 50 MB limit</small></div>
+    </div>
+    <div class="arrow">&#10140;</div>
+    <div class="lane ui">
+      <h3>4 · Web app (React)</h3>
+      <div class="box"><b>Campaign planner</b><small>budget slider, groups, recommendations</small></div>
+      <div class="box"><b>Customer drawer</b><small>effect per e-mail, range, SHAP drivers</small></div>
+      <div class="box"><b>Model lab</b><small>Qini curves, policy tables, calibration, segments</small></div>
+      <div class="box"><b>Campaign data · Method</b><small>average effects, randomisation check, limitations</small></div>
+      <div class="box"><b>Human approval → CSV export</b><small>nothing is sent by the app</small></div>
+    </div>
+  </div>
+  <div class="foot">
+    <span>Runs on one laptop, CPU only, no paid services</span>
+    <span>Training: <code>python -m ml.cli all</code> · Serving: <code>uvicorn</code> + <code>vite</code></span>
+    <span>REST/JSON between backend and UI (OpenAPI docs at /docs)</span>
+  </div>
+</div></body></html>
