@@ -1,0 +1,54 @@
+{
+  "experiment": "E06",
+  "finished_at": "2026-12-13 01:41:14 India Standard Time",
+  "test_summary": [
+    {
+      "learner": "random",
+      "qini Men's email": "-0.22 [-0.84, 0.44]",
+      "qini Women's email": "0.06 [-0.54, 0.63]",
+      "conv/1000 @20%": "1.40"
+    },
+    {
+      "learner": "blanket",
+      "qini Men's email": "0.14 [-0.48, 0.81]",
+      "qini Women's email": "-0.01 [-0.55, 0.44]",
+      "conv/1000 @20%": "2.35"
+    },
+    {
+      "learner": "propensity",
+      "qini Men's email": "0.09 [-0.47, 0.64]",
+      "qini Women's email": "-0.08 [-0.61, 0.38]",
+      "conv/1000 @20%": "-0.00"
+    },
+    {
+      "learner": "s_learner",
+      "qini Men's email": "0.10 [-0.52, 0.68]",
+      "qini Women's email": "0.30 [-0.22, 0.83]",
+      "conv/1000 @20%": "2.58"
+    },
+    {
+      "learner": "t_learner",
+      "qini Men's email": "0.05 [-0.52, 0.66]",
+      "qini Women's email": "0.31 [-0.18, 0.79]",
+      "conv/1000 @20%": "1.41"
+    },
+    {
+      "learner": "transformed_outcome",
+      "qini Men's email": "-0.08 [-0.67, 0.53]",
+      "qini Women's email": "0.25 [-0.27, 0.76]",
+      "conv/1000 @20%": "1.87"
+    },
+    {
+      "learner": "x_learner",
+      "qini Men's email": "-0.07 [-0.67, 0.55]",
+      "qini Women's email": "0.17 [-0.39, 0.75]",
+      "conv/1000 @20%": "0.94"
+    },
+    {
+      "learner": "dr_learner",
+      "qini Men's email": "0.30 [-0.33, 0.90]",
+      "qini Women's email": "0.11 [-0.43, 0.66]",
+      "conv/1000 @20%": "2.58"
+    }
+  ]
+}

@@ -1,0 +1,46 @@
+{
+  "experiment": "E07",
+  "finished_at": "2026-12-13 01:41:14 India Standard Time",
+  "rows": [
+    {
+      "learner": "random",
+      "qini": "-0.13 [-0.57, 0.27]",
+      "policy": "2.00 [1.19, 2.81]"
+    },
+    {
+      "learner": "blanket",
+      "qini": "-0.13 [-0.57, 0.27]",
+      "policy": "2.00 [1.19, 2.81]"
+    },
+    {
+      "learner": "propensity",
+      "qini": "2.94 [2.46, 3.52]",
+      "policy": "9.57 [8.04, 11.06]"
+    },
+    {
+      "learner": "s_learner",
+      "qini": "3.30 [2.87, 3.87]",
+      "policy": "9.95 [8.69, 11.29]"
+    },
+    {
+      "learner": "t_learner",
+      "qini": "2.80 [2.30, 3.33]",
+      "policy": "8.95 [7.57, 10.21]"
+    },
+    {
+      "learner": "transformed_outcome",
+      "qini": "2.96 [2.57, 3.47]",
+      "policy": "9.84 [8.37, 11.21]"
+    },
+    {
+      "learner": "x_learner",
+      "qini": "3.06 [2.60, 3.74]",
+      "policy": "9.53 [8.06, 10.81]"
+    },
+    {
+      "learner": "dr_learner",
+      "qini": "2.96 [2.57, 3.49]",
+      "policy": "9.62 [8.10, 10.90]"
+    }
+  ]
+}

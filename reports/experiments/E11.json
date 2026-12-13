@@ -1,0 +1,66 @@
+{
+  "experiment": "E11",
+  "finished_at": "2026-12-13 02:27:53 India Standard Time",
+  "rows": [
+    {
+      "train_customers": 5591,
+      "learner": "propensity",
+      "qini": -0.8380118914266769,
+      "p20": -1.0356244212475914
+    },
+    {
+      "train_customers": 5591,
+      "learner": "s_learner",
+      "qini": -0.41799421067933035,
+      "p20": 5.754671552646841
+    },
+    {
+      "train_customers": 22367,
+      "learner": "propensity",
+      "qini": 2.971083398958773,
+      "p20": 9.399842085542314
+    },
+    {
+      "train_customers": 22367,
+      "learner": "s_learner",
+      "qini": 2.056773265962998,
+      "p20": 8.179776494175742
+    },
+    {
+      "train_customers": 111838,
+      "learner": "propensity",
+      "qini": 2.9859045379137883,
+      "p20": 9.427663315140139
+    },
+    {
+      "train_customers": 111838,
+      "learner": "s_learner",
+      "qini": 3.371324665726095,
+      "p20": 9.881788530278822
+    },
+    {
+      "train_customers": 447354,
+      "learner": "propensity",
+      "qini": 3.0034516296979117,
+      "p20": 9.46663248964208
+    },
+    {
+      "train_customers": 447354,
+      "learner": "s_learner",
+      "qini": 3.374904607922965,
+      "p20": 9.986164149406369
+    },
+    {
+      "train_customers": 1118386,
+      "learner": "propensity",
+      "qini": 3.0089354843511145,
+      "p20": 9.484735433259956
+    },
+    {
+      "train_customers": 1118386,
+      "learner": "s_learner",
+      "qini": 3.305255667533383,
+      "p20": 9.800608900500816
+    }
+  ]
+}

@@ -20,6 +20,7 @@ from lightgbm import LGBMClassifier, LGBMRegressor
 from sklearn.base import clone
 from sklearn.linear_model import LogisticRegression, Ridge
 from sklearn.pipeline import Pipeline
+from sklearn.preprocessing import PolynomialFeatures, StandardScaler
 
 from .config import SEED, DatasetSpec
 from .features import build_preprocessor
@@ -33,6 +34,9 @@ def make_classifier(spec: DatasetSpec, base: str, params: dict) -> Pipeline:
     if base == "logit":
         est = LogisticRegression(max_iter=2000, **params)
         return Pipeline([("prep", build_preprocessor(spec, scale=True)), ("est", est)])
+    if base == "logit2":  # logistic regression with all pairwise feature interactions
+        est = LogisticRegression(max_iter=3000, **params)
+        return Pipeline([("prep", build_preprocessor(spec, scale=True)), ("poly", _interactions()), ("scale", StandardScaler()), ("est", est)])
     raise ValueError(base)
 
 
@@ -42,7 +46,13 @@ def make_regressor(spec: DatasetSpec, base: str, params: dict) -> Pipeline:
         return Pipeline([("prep", build_preprocessor(spec, scale=False)), ("est", est)])
     if base == "ridge":
         return Pipeline([("prep", build_preprocessor(spec, scale=True)), ("est", Ridge(**params))])
+    if base == "ridge2":  # ridge with all pairwise feature interactions
+        return Pipeline([("prep", build_preprocessor(spec, scale=True)), ("poly", _interactions()), ("scale", StandardScaler()), ("est", Ridge(**params))])
     raise ValueError(base)
+
+
+def _interactions():
+    return PolynomialFeatures(degree=2, interaction_only=True, include_bias=False)
 
 
 def _proba(model, X) -> np.ndarray:
@@ -187,7 +197,7 @@ class XLearner(Learner):
 
     def __init__(self, spec, base="lgbm", params=None, reg_base=None, reg_params=None):
         super().__init__(spec, base, params)
-        self.reg_base = reg_base or ("lgbm" if base == "lgbm" else "ridge")
+        self.reg_base = reg_base or {"lgbm": "lgbm", "logit2": "ridge2"}.get(base, "ridge")
         self.reg_params = dict(reg_params if reg_params is not None else (self.params if self.reg_base == "lgbm" else {"alpha": 1.0}))
 
     def describe(self):
@@ -224,7 +234,7 @@ class DRLearner(Learner):
 
     def __init__(self, spec, base="lgbm", params=None, reg_base=None, reg_params=None, n_folds=2):
         super().__init__(spec, base, params)
-        self.reg_base = reg_base or ("lgbm" if base == "lgbm" else "ridge")
+        self.reg_base = reg_base or {"lgbm": "lgbm", "logit2": "ridge2"}.get(base, "ridge")
         self.reg_params = dict(reg_params if reg_params is not None else (self.params if self.reg_base == "lgbm" else {"alpha": 1.0}))
         self.n_folds = n_folds
 

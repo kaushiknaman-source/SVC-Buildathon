@@ -1,0 +1,26 @@
+{
+  "experiment": "E13",
+  "finished_at": "2026-12-13 02:29:05 India Standard Time",
+  "rows": [
+    {
+      "strategy": "transformed_outcome ridge",
+      "extra_dollars_per_1000": 150.78059401669773,
+      "sd": 20.617399619994345
+    },
+    {
+      "strategy": "transformed_outcome lgbm",
+      "extra_dollars_per_1000": 70.59222653366486,
+      "sd": 10.77355795258979
+    },
+    {
+      "strategy": "response model (spend if e-mailed)",
+      "extra_dollars_per_1000": 176.97099597180258,
+      "sd": 70.76541209575731
+    },
+    {
+      "strategy": "random",
+      "extra_dollars_per_1000": 121.9331925661535,
+      "sd": 94.26785292420583
+    }
+  ]
+}

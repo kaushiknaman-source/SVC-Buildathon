@@ -1,0 +1,53 @@
+{
+  "experiment": "E04",
+  "finished_at": "2026-12-13 01:37:07 India Standard Time",
+  "champion": {
+    "learner": "transformed_outcome",
+    "base": "ridge",
+    "params": {
+      "alpha": 10.0
+    }
+  },
+  "rows": [
+    {
+      "dropped": "(none)",
+      "qini_x1000": 2.2700028701624384,
+      "change": 0.0
+    },
+    {
+      "dropped": "recency",
+      "qini_x1000": 2.2552371496261454,
+      "change": -0.014765720536292992
+    },
+    {
+      "dropped": "history",
+      "qini_x1000": 2.3760119136026745,
+      "change": 0.1060090434402361
+    },
+    {
+      "dropped": "zip_code",
+      "qini_x1000": 2.345785324206918,
+      "change": 0.07578245404447959
+    },
+    {
+      "dropped": "channel",
+      "qini_x1000": 2.236766443968763,
+      "change": -0.033236426193675506
+    },
+    {
+      "dropped": "mens",
+      "qini_x1000": 2.098313408115468,
+      "change": -0.17168946204697022
+    },
+    {
+      "dropped": "womens",
+      "qini_x1000": 1.8839994768859183,
+      "change": -0.3860033932765201
+    },
+    {
+      "dropped": "newbie",
+      "qini_x1000": 2.2469785528983373,
+      "change": -0.023024317264101146
+    }
+  ]
+}

@@ -1,0 +1,123 @@
+{
+  "experiment": "E05",
+  "finished_at": "2026-12-13 01:37:20 India Standard Time",
+  "rows": [
+    {
+      "seed": 1,
+      "model": "transformed_outcome",
+      "qini_x1000": 2.309605365492742,
+      "policy@0.2": 22.279663674335453
+    },
+    {
+      "seed": 1,
+      "model": "t_learner",
+      "qini_x1000": 2.1996638577602545,
+      "policy@0.2": 22.214086238870916
+    },
+    {
+      "seed": 1,
+      "model": "x_learner",
+      "qini_x1000": 2.3391852099429653,
+      "policy@0.2": 22.10321322576006
+    },
+    {
+      "seed": 1,
+      "model": "dr_learner",
+      "qini_x1000": 2.33792414709078,
+      "policy@0.2": 21.867203035798116
+    },
+    {
+      "seed": 1,
+      "model": "average_of_4",
+      "qini_x1000": 2.2928776934064756,
+      "policy@0.2": 22.223224218767044
+    },
+    {
+      "seed": 2,
+      "model": "transformed_outcome",
+      "qini_x1000": 2.368066092761982,
+      "policy@0.2": 23.92527155487445
+    },
+    {
+      "seed": 2,
+      "model": "t_learner",
+      "qini_x1000": 2.417303232323713,
+      "policy@0.2": 20.860259371186963
+    },
+    {
+      "seed": 2,
+      "model": "x_learner",
+      "qini_x1000": 2.4451716005223503,
+      "policy@0.2": 22.33543449722855
+    },
+    {
+      "seed": 2,
+      "model": "dr_learner",
+      "qini_x1000": 2.4386432204935202,
+      "policy@0.2": 22.451656571741974
+    },
+    {
+      "seed": 2,
+      "model": "average_of_4",
+      "qini_x1000": 2.36065457784885,
+      "policy@0.2": 22.750346788908722
+    },
+    {
+      "seed": 3,
+      "model": "transformed_outcome",
+      "qini_x1000": 2.132337152232591,
+      "policy@0.2": 20.167830230391985
+    },
+    {
+      "seed": 3,
+      "model": "t_learner",
+      "qini_x1000": 2.0668969902665157,
+      "policy@0.2": 20.336925719538794
+    },
+    {
+      "seed": 3,
+      "model": "x_learner",
+      "qini_x1000": 2.204434463303984,
+      "policy@0.2": 21.223858391142937
+    },
+    {
+      "seed": 3,
+      "model": "dr_learner",
+      "qini_x1000": 2.191609293152292,
+      "policy@0.2": 21.808089049528384
+    },
+    {
+      "seed": 3,
+      "model": "average_of_4",
+      "qini_x1000": 2.129377739630693,
+      "policy@0.2": 21.635650397004962
+    }
+  ],
+  "summary": [
+    {
+      "model": "transformed_outcome",
+      "qini_x1000": 2.2700028701624384,
+      "policy@0.2": 22.124255153200625
+    },
+    {
+      "model": "t_learner",
+      "qini_x1000": 2.2279546934501613,
+      "policy@0.2": 21.13709044319889
+    },
+    {
+      "model": "x_learner",
+      "qini_x1000": 2.329597091256433,
+      "policy@0.2": 21.88750203804385
+    },
+    {
+      "model": "dr_learner",
+      "qini_x1000": 2.3227255535788642,
+      "policy@0.2": 22.042316219022826
+    },
+    {
+      "model": "average_of_4",
+      "qini_x1000": 2.260970003628673,
+      "policy@0.2": 22.20307380156024
+    }
+  ]
+}

@@ -1,0 +1,102 @@
+{
+  "experiment": "E01",
+  "finished_at": "2026-12-13 01:22:17 India Standard Time",
+  "rows": [
+    {
+      "learner": "x_learner",
+      "config": "logit {\"alpha\": 10.0} {\"reg_base\": \"ridge\", \"reg_params\": {\"alpha\": 10.0}}",
+      "qini_x1000_mean": 2.282565735001522,
+      "qini_x1000_sd": 0.11384101202649455,
+      "policy@0.1_mean": 13.892637136990334,
+      "policy@0.2_mean": 21.928590373163917,
+      "policy@0.3_mean": 29.789485288281004,
+      "policy@0.1_sd": 0.12528105898541703,
+      "policy@0.2_sd": 1.1732399441091883,
+      "policy@0.3_sd": 1.7302463928407403
+    },
+    {
+      "learner": "dr_learner",
+      "config": "logit {\"alpha\": 0.1} {\"reg_base\": \"ridge\", \"reg_params\": {\"alpha\": 0.1}}",
+      "qini_x1000_mean": 2.2792026491002275,
+      "qini_x1000_sd": 0.1174787852961118,
+      "policy@0.1_mean": 13.845702552068062,
+      "policy@0.2_mean": 22.091033824412623,
+      "policy@0.3_mean": 29.927614512346487,
+      "policy@0.1_sd": 0.10494892238192442,
+      "policy@0.2_sd": 1.135984474255262,
+      "policy@0.3_sd": 1.9213360318983366
+    },
+    {
+      "learner": "transformed_outcome",
+      "config": "ridge {\"alpha\": 10.0}",
+      "qini_x1000_mean": 2.223770259865263,
+      "qini_x1000_sd": 0.1312586323906702,
+      "policy@0.1_mean": 13.669697858609572,
+      "policy@0.2_mean": 21.860105242783114,
+      "policy@0.3_mean": 28.585511004236576,
+      "policy@0.1_sd": 0.22263028408342395,
+      "policy@0.2_sd": 1.338378310905761,
+      "policy@0.3_sd": 1.2732178431619476
+    },
+    {
+      "learner": "t_learner",
+      "config": "logit {\"alpha\": 0.1}",
+      "qini_x1000_mean": 2.1719318408820687,
+      "qini_x1000_sd": 0.16551913174413377,
+      "policy@0.1_mean": 13.540360297003224,
+      "policy@0.2_mean": 21.34615302190253,
+      "policy@0.3_mean": 27.22330394035523,
+      "policy@0.1_sd": 0.3048876505416323,
+      "policy@0.2_sd": 1.0070068751850354,
+      "policy@0.3_sd": 0.9467213566268732
+    },
+    {
+      "learner": "s_learner",
+      "config": "lgbm {\"learning_rate\": 0.05, \"min_child_samples\": 100, \"n_estimators\": 100, \"num_leaves\": 7}",
+      "qini_x1000_mean": 1.9055522441536152,
+      "qini_x1000_sd": 0.14728103571687526,
+      "policy@0.1_mean": 10.853622763273698,
+      "policy@0.2_mean": 18.73832100163234,
+      "policy@0.3_mean": 26.291312284205254,
+      "policy@0.1_sd": 1.1704275355388671,
+      "policy@0.2_sd": 1.157485308655453,
+      "policy@0.3_sd": 1.2576306848176422
+    },
+    {
+      "learner": "propensity",
+      "config": "lgbm {\"learning_rate\": 0.05, \"min_child_samples\": 100, \"n_estimators\": 100, \"num_leaves\": 7}",
+      "qini_x1000_mean": 1.764627693613496,
+      "qini_x1000_sd": 0.07360157940875983,
+      "policy@0.1_mean": 10.882493979305655,
+      "policy@0.2_mean": 19.592936427262465,
+      "policy@0.3_mean": 27.645492327097166,
+      "policy@0.1_sd": 0.8319388754523601,
+      "policy@0.2_sd": 0.6765994858885276,
+      "policy@0.3_sd": 0.9473513324284946
+    },
+    {
+      "learner": "random",
+      "config": "none {}",
+      "qini_x1000_mean": 0.3418004067636008,
+      "qini_x1000_sd": 0.4008692474990821,
+      "policy@0.1_mean": 6.4382708884705355,
+      "policy@0.2_mean": 13.449306242166077,
+      "policy@0.3_mean": 18.686688843555224,
+      "policy@0.1_sd": 0.5155023962653983,
+      "policy@0.2_sd": 1.6824184320204685,
+      "policy@0.3_sd": 2.7535618240887936
+    },
+    {
+      "learner": "blanket",
+      "config": "none {}",
+      "qini_x1000_mean": -0.10496176740297938,
+      "qini_x1000_sd": 0.4466130233546034,
+      "policy@0.1_mean": 7.004986799648007,
+      "policy@0.2_mean": 15.934291581108846,
+      "policy@0.3_mean": 23.63156350836025,
+      "policy@0.1_sd": 1.0360218271466881,
+      "policy@0.2_sd": 1.2459784290955254,
+      "policy@0.3_sd": 1.7061867507697162
+    }
+  ]
+}

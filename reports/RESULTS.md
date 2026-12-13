@@ -60,6 +60,60 @@ _Secondary evidence: out-of-fold on the dev set; configs were selected on these 
 | Uplift: X-learner | 13.8 [10.5, 16.8] | 22.7 [18.3, 26.5] | 29.2 [24.6, 33.6] | 43.2 [37.5, 48.5] | 79.3 [71.0, 87.5] |
 | Uplift: DR-learner | 13.5 [10.2, 16.5] | 22.7 [18.3, 26.6] | 29.7 [25.0, 34.2] | 43.0 [37.3, 48.4] | 78.9 [70.7, 87.2] |
 
-## criteo / visit
+## criteo — outcome: visit
 
-_Not trained yet._
+- Locked test set: 419,395 customers, evaluated 1× (test hash `03e0bf32d0ab…`).
+- Development set: 1,677,580 customers, 3-fold CV, 18 configurations tried.
+- Selection objective: mean Qini area over treated arms (x1000), out-of-fold. Champion uplift learner: **Uplift: S-learner**.
+- Observed average effects on test: Ad shown +1.02 pts.
+- All intervals: 95% percentile bootstrap, 100 resamples of the test set.
+
+### Ranking quality on the locked test set (Qini area, extra responses per 1,000 customers vs random order)
+
+| Strategy | CV Qini ×1000 | Test Qini ×1000 — Ad shown |
+|---|---:|---:|
+| Random targeting | 0.10 | -0.13 [-0.57, 0.27] |
+| Best e-mail to random customers | 0.03 | -0.13 [-0.57, 0.27] |
+| CRM "likely to respond" score | 3.01 | 2.94 [2.46, 3.52] |
+| Uplift: S-learner | 3.26 | 3.30 [2.87, 3.87] |
+| Uplift: T-learner | 3.13 | 2.80 [2.30, 3.33] |
+| Uplift: transformed outcome | 2.90 | 2.96 [2.57, 3.47] |
+| Uplift: X-learner | 3.23 | 3.06 [2.60, 3.74] |
+| Uplift: DR-learner | 2.92 | 2.96 [2.57, 3.49] |
+
+### Campaign value: extra responses per 1,000 customers at a contact budget — locked test set (primary)
+
+| Strategy | 10% | 20% | 30% | 50% | 100% |
+|---|---:|---:|---:|---:|---:|
+| Random targeting | 1.1 [0.6, 1.7] | 2.0 [1.2, 2.8] | 2.5 [1.4, 3.5] | 4.9 [3.9, 6.1] | 10.2 [8.6, 11.8] |
+| Best e-mail to random customers | 1.1 [0.6, 1.7] | 2.0 [1.2, 2.8] | 2.5 [1.4, 3.5] | 4.9 [3.9, 6.1] | 10.2 [8.6, 11.8] |
+| CRM "likely to respond" score | 8.0 [6.5, 9.4] | 9.6 [8.0, 11.1] | 9.8 [8.0, 11.3] | 10.0 [8.4, 11.5] | 10.2 [8.6, 11.8] |
+| Uplift: S-learner | 8.8 [7.6, 9.9] | 9.9 [8.7, 11.3] | 10.1 [8.6, 11.5] | 10.3 [9.1, 11.7] | 10.2 [8.6, 11.8] |
+| Uplift: T-learner | 8.6 [7.3, 9.5] | 9.0 [7.6, 10.2] | 9.3 [7.9, 10.5] | 9.5 [8.1, 10.8] | 10.2 [8.6, 11.8] |
+| Uplift: transformed outcome | 8.4 [7.0, 9.5] | 9.8 [8.4, 11.2] | 10.0 [8.3, 11.6] | 10.0 [8.4, 11.6] | 10.2 [8.6, 11.8] |
+| Uplift: X-learner | 8.5 [7.2, 9.6] | 9.5 [8.1, 10.8] | 9.6 [8.4, 10.9] | 9.9 [8.6, 11.2] | 10.2 [8.6, 11.8] |
+| Uplift: DR-learner | 8.6 [7.4, 9.5] | 9.6 [8.1, 10.9] | 9.9 [8.3, 11.4] | 10.1 [8.4, 11.6] | 10.2 [8.6, 11.8] |
+
+Paired differences (champion minus baseline, same bootstrap resamples):
+
+- `s_learner_minus_propensity@0.2`: 0.4 [-0.3, 1.1] per 1,000
+- `s_learner_minus_propensity@0.3`: 0.3 [-0.3, 0.9] per 1,000
+- `s_learner_minus_blanket@0.2`: 8.0 [6.8, 9.2] per 1,000
+- `s_learner_minus_blanket@0.3`: 7.6 [6.3, 9.0] per 1,000
+- `s_learner_minus_random@0.2`: 8.0 [6.8, 9.2] per 1,000
+- `s_learner_minus_random@0.3`: 7.6 [6.3, 9.0] per 1,000
+
+### Campaign value — out-of-fold on the 1,677,580-customer development set (secondary)
+
+_Secondary evidence: out-of-fold on the dev set; configs were selected on these folds._
+
+| Strategy | 10% | 20% | 30% | 50% | 100% |
+|---|---:|---:|---:|---:|---:|
+| Random targeting | 1.0 [0.6, 1.3] | 2.1 [1.8, 2.5] | 3.2 [2.8, 3.6] | 5.3 [4.7, 5.9] | 10.2 [9.4, 11.2] |
+| Best e-mail to random customers | 1.0 [0.7, 1.3] | 2.0 [1.7, 2.4] | 3.1 [2.6, 3.5] | 5.3 [4.7, 5.9] | 10.2 [9.4, 11.2] |
+| CRM "likely to respond" score | 7.9 [7.2, 8.8] | 9.4 [8.6, 10.4] | 9.9 [9.1, 10.9] | 10.1 [9.3, 11.0] | 10.2 [9.4, 11.2] |
+| Uplift: S-learner | 9.5 [8.9, 10.1] | 9.9 [9.2, 10.7] | 9.9 [9.2, 10.8] | 10.1 [9.3, 11.0] | 10.2 [9.4, 11.2] |
+| Uplift: T-learner | 9.2 [8.7, 9.8] | 9.5 [8.9, 10.1] | 9.8 [9.1, 10.5] | 9.9 [9.2, 10.6] | 10.2 [9.4, 11.2] |
+| Uplift: transformed outcome | 8.8 [8.3, 9.5] | 9.5 [8.7, 10.4] | 9.7 [8.9, 10.7] | 10.0 [9.2, 11.0] | 10.2 [9.4, 11.2] |
+| Uplift: X-learner | 8.9 [8.3, 9.5] | 9.8 [9.1, 10.5] | 10.0 [9.2, 10.8] | 10.1 [9.4, 11.0] | 10.2 [9.4, 11.2] |
+| Uplift: DR-learner | 8.7 [8.3, 9.3] | 9.4 [8.6, 10.3] | 9.6 [8.8, 10.6] | 9.9 [9.1, 10.9] | 10.2 [9.4, 11.2] |

@@ -18,7 +18,10 @@ Hillstrom e-mail experiment (64,000 customers, 3 random groups, outcome = websit
 - **Which e-mail works for whom:** the uplift models rank customers for the *women's e-mail* well on the locked test set, with test Qini (×1000) of about 5.0–5.9 and 95% CIs entirely above 0. Random scores 0.8 [−1.4, 2.8] and the CRM response score 3.9 [2.1, 5.8]. Segment rules show the women's e-mail adds about +7 to +8 pts of visits for past women's-item buyers and about 0 to +2 pts for others, measured on held-out customers.
 - **The men's e-mail works about equally for everyone.** No model ranks better than random for it, and the app says so.
 - **Campaign value at a budget:** at a 10% budget the uplift learners gave more extra visits on the test set than every baseline. At 20–30% the test set showed **no significant difference** between strategies (intervals overlap; the paired difference vs. the CRM score at 20% is −4.9 [−12.3, 1.7] per 1,000). On the 4× larger out-of-fold development set, the uplift learners came out ahead at every budget. That estimate is secondary evidence and slightly optimistic. We report both, not just the favourable one.
-- Criteo uplift benchmark (13.9M-row ad experiment, 15% random sample) is a secondary, larger test. See RESULTS.md once its run completes.
+Criteo uplift benchmark (real ad experiment; seeded 15% random sample = 2.1M customers; locked test set of 419,395):
+
+- **Targeting pays off strongly.** At a 20% contact budget the uplift champion (S-learner) captured 9.9 [8.7, 11.3] extra visits per 1,000 customers, against 2.0 [1.2, 2.8] for random targeting (paired difference +8.0 [6.8, 9.2]). Contacting *everyone* yields 10.2, so the best-ranked fifth of customers delivers about 97% of the effect for 20% of the cost.
+- **Against the CRM-style response score the edge is small and not significant:** +0.4 [−0.3, 1.1] per 1,000 at 20%. On this data the customers likely to visit are also the ones the ad moves. The app's strategy comparison exists precisely to measure this, not to assume it.
 
 ## Quick start (Windows PowerShell; macOS/Linux: use `source .venv/bin/activate`)
 
