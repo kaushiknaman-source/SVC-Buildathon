@@ -9,7 +9,23 @@ slice of a **real randomised experiment** that the models never saw.
 
 - **ML core:** five uplift learners (S-, T-, X-, DR-learner, transformed outcome), written from scratch on scikit-learn and LightGBM, compared against three baselines (random, best average e-mail, CRM-style response score).
 - **Honest evaluation:** a hash-locked 20% test set evaluated once, 5-fold CV for selection, bootstrap CIs, IPW policy values, a placebo test and leakage tests.
-- **Product:** a React web app with a budget planner, strategy comparison, customer groups, per-customer SHAP explanations, segment rules checked against held-out outcomes, and human approval before export.
+- **Product:** a React web app covering the whole problem statement (table below): dashboard, leads with AI lead scoring, follow-up assistant, campaign planner and AI campaign generator, content marketing assistant, social media planner, and the model evidence. Every plan needs human approval before export.
+
+## Problem Statement 02 coverage
+
+| PS02 feature | In the app | What drives it |
+|---|---|---|
+| Intelligent lead management | **Leads**: status, owner, notes, activity timeline, search, filters, bulk actions | Stored per lead (SQLite) |
+| AI lead scoring | Every lead: chance to respond if e-mailed, the **extra** response the e-mail causes, priority tier A–D, best e-mail, SHAP reasons | Uplift models, evaluated on a locked test set |
+| Automated follow-up assistant | **Follow-ups**: follow-ups scheduled automatically when leads are e-mailed, a due queue, next step per lead (other e-mail, reminder or stop, max 2), drafted message | Rules on the model's per-e-mail effects (follow-up effects themselves are not validated by the experiment) |
+| AI content marketing assistant | **Content studio**: e-mails, ad copy, product descriptions, blog outlines for an audience, shown with that audience's predicted and **measured** e-mail effects | Free language model if configured, otherwise labelled templates |
+| Social media content planner | **Content studio**: 1–4 week calendar across Instagram, Facebook, LinkedIn, X and WhatsApp, rotating content pillars, a caption per post, CSV export | Scheduling rules + language model or templates |
+| AI marketing campaign generator | **Campaign generator**: goal and budget in, segments chosen by the uplift model, copy per segment, schedule, KPIs, forecast and a control group for measuring real lift | Uplift plan (ML) + language model or templates |
+| Business analytics dashboard | **Dashboard**: lead funnel, tiers, follow-ups due, plans, campaigns, measured campaign value, model quality, activity | Database + saved evaluation reports |
+
+The ML that is validated on held-out data is *who to contact and with which message* (and the lead scores built on it).
+The writing features are assistance: they start from the measured audience facts, are labelled with what wrote them,
+and never receive customer rows. Without an AI key they still work, using templates.
 
 ## Results (summary; full tables in [reports/RESULTS.md](reports/RESULTS.md))
 
@@ -47,6 +63,10 @@ npm install
 npm run dev      # http://localhost:5173
 ```
 
+Or run everything from one server: `cd frontend; npm run build`, then the API also serves the web app at http://localhost:8000.
+
+**AI writing (optional, free):** set `INCREMENTAL_LLM_BASE_URL`, `INCREMENTAL_LLM_MODEL` and `INCREMENTAL_LLM_API_KEY` in `.env` to any OpenAI-compatible model with a free tier (Groq, Google Gemini) or a local Ollama (no key). See `.env.example`. Without them, drafts come from built-in templates and are labelled as such.
+
 Optional, the larger benchmark: `python -m ml.cli all --dataset criteo` streams the 297 MB file once and keeps a seeded 15% random sample. It needs about 4 GB of RAM and roughly 30–60 minutes.
 
 ## Tests
@@ -60,6 +80,10 @@ python -m pytest -q
 - Learners must recover an effect planted in a small synthetic test dataset (test-only data, never used as evidence).
 - A placebo test with shuffled treatment must find no signal.
 - API tests cover the full plan → approve → export flow, PII-column rejection, auth and validation errors.
+- Feature tests cover lead scoring and tiers, lead updates and timeline, the follow-up cycle (capped at 2), plan-to-pipeline, content and social plans, the campaign generator, the dashboard, upload validation and demo mode.
+- The language-model client is tested against a simulated OpenAI-compatible server: valid replies, JSON in code fences, errors and partial output (which fall back to templates).
+
+52 tests, all passing.
 
 ## How it works
 
@@ -73,7 +97,10 @@ python -m pytest -q
 | CV selection, one-time test evaluation, bootstrap ensemble | `ml/train.py` |
 | Budget/value-aware planning, customer groups | `ml/planner.py` |
 | SHAP surrogate explanations, segment rules | `ml/explain.py` |
-| FastAPI backend, SQLite (plans, approvals, audit log) | `backend/app/` |
+| FastAPI backend, SQLite (plans, approvals, leads, drafts, campaigns, audit log) | `backend/app/main.py`, `db.py` |
+| Leads, lead scoring, follow-up assistant, dashboard | `backend/app/leads.py` |
+| Content assistant, social planner, campaign generator | `backend/app/studio.py`, `genai.py` |
+| Public demo package (Hugging Face Spaces, Docker) | `deploy/` |
 | React + TypeScript + Tailwind + Recharts UI | `frontend/src/` |
 
 Architecture, diagrams and design decisions: [docs/architecture.md](docs/architecture.md). Datasets: [docs/datasheets.md](docs/datasheets.md).
@@ -88,13 +115,18 @@ Submission document (12 sections, with screenshots): [docs/submission/Incrementa
 
 Raw data is not committed. `ml.cli download` fetches it. No personal data is used. Uploaded customer lists are rejected if they contain e-mail, phone, name or similar columns.
 
+## Public demo (Hugging Face Spaces)
+
+`python deploy/build_space.py build/space` assembles a Docker Space: the committed source, the trained Hillstrom models and the locked split indices. During the build the Space downloads the public Hillstrom data from its publisher, checks its SHA-256 against the file the models were trained on, and verifies the locked split. The demo runs with `INCREMENTAL_DEMO_MODE=1`: uploads are off, approvals need no key, data is shared and resets on restart.
+
 ## Limitations
 
 - Public experiments validate the *method*. For a specific business, effectiveness needs that business's own campaign with a random holdout group.
 - Hillstrom is a 2008 US retailer with a 2-week window. Purchases (about 1%) are too rare for reliable ranking, so visits are the primary outcome.
 - Effects are a few percentage points. A 12,800-customer test set cannot separate strategies that differ by a few visits per 1,000.
 - Per-customer ranges come from 20 bootstrap refits and understate total uncertainty. Explanations come from a surrogate model whose fidelity is shown.
-- Single-user local app: write endpoints are protected by one API key, with no multi-user accounts. The app never sends messages itself. Recipients must have opted in (DPDP Act 2023, TRAI rules).
+- Single-user local app: approvals, exports and uploads are protected by one API key, with no multi-user accounts. The app never sends messages itself. Recipients must have opted in (DPDP Act 2023, TRAI rules).
+- Demo leads are the held-out experiment customers. Follow-up rules and social posting times are not validated by data; generated text must be reviewed before use.
 
 ## Team
 

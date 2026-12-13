@@ -15,6 +15,7 @@
   .app { background:#ecfdf5; border-color:#6ee7b7; }
   .ui .box { border-color:#7c3aed; }
   .ui { background:#f5f3ff; border-color:#c4b5fd; }
+  .box.llm { border-style:dashed; border-color:#a855f7; background:#faf5ff; }
   .arrow { display:flex; align-items:center; font-size:28px; color:#64748b; }
   .foot { margin-top:16px; font-size:13px; color:#334155; display:flex; gap:24px; }
   .foot span { border-left:4px solid #94a3b8; padding-left:8px; }
@@ -42,25 +43,25 @@
     <div class="arrow">&#10140;</div>
     <div class="lane app">
       <h3>3 · Backend (FastAPI)</h3>
-      <div class="box"><b>Model registry</b><small>champion, ensemble, reports (joblib / JSON)</small></div>
-      <div class="box"><b>Planner</b><small>budget · value · cost → who + which message</small></div>
-      <div class="box"><b>Strategy comparison</b><small>measured on held-out customers</small></div>
-      <div class="box"><b>SQLite</b><small>uploads · plans · recommendations · approvals · audit log</small></div>
-      <div class="box"><b>Guards</b><small>API key on writes · PII-column rejection · 50 MB limit</small></div>
+      <div class="box"><b>Model registry</b><small>champion, ensemble, reports; cached scores</small></div>
+      <div class="box"><b>Planner + strategy comparison</b><small>budget · value · cost → who + which e-mail, measured on held-out customers</small></div>
+      <div class="box"><b>Leads &amp; follow-ups</b><small>AI lead scores, tiers, pipeline, next best action</small></div>
+      <div class="box"><b>Content studio &amp; campaign generator</b><small>audience facts from the model + text writer</small></div>
+      <div class="box"><b>SQLite + guards</b><small>plans, leads, drafts, campaigns, audit · API key · PII rejection</small></div>
     </div>
     <div class="arrow">&#10140;</div>
     <div class="lane ui">
       <h3>4 · Web app (React)</h3>
-      <div class="box"><b>Campaign planner</b><small>budget slider, groups, recommendations</small></div>
-      <div class="box"><b>Customer drawer</b><small>effect per e-mail, range, SHAP drivers</small></div>
-      <div class="box"><b>Model lab</b><small>Qini curves, policy tables, calibration, segments</small></div>
-      <div class="box"><b>Campaign data · Method</b><small>average effects, randomisation check, limitations</small></div>
+      <div class="box"><b>Grow</b><small>Dashboard · Leads · Follow-ups</small></div>
+      <div class="box"><b>Campaigns</b><small>Planner · Campaign generator · Content studio (content assistant, social planner)</small></div>
+      <div class="box"><b>Evidence</b><small>Model lab · Campaign data · Method</small></div>
       <div class="box"><b>Human approval → CSV export</b><small>nothing is sent by the app</small></div>
+      <div class="box llm"><b>Optional free LLM</b><small>Groq / Gemini / local Ollama via OpenAI-compatible API; labelled templates otherwise; never sees customer rows</small></div>
     </div>
   </div>
   <div class="foot">
     <span>Runs on one laptop, CPU only, no paid services</span>
     <span>Training: <code>python -m ml.cli all</code> · Serving: <code>uvicorn</code> + <code>vite</code></span>
-    <span>REST/JSON between backend and UI (OpenAPI docs at /docs)</span>
+    <span>REST/JSON, one server in the public demo (Hugging Face Spaces)</span>
   </div>
 </div></body></html>

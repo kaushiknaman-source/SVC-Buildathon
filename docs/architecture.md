@@ -343,6 +343,28 @@ Plus an `AUDIT_LOG` table (id, timestamp, action, entity, detail) — omitted fr
 
 Errors: `{"error": {"code", "message", "details"}}` with 401/404/409/413/422/500.
 
+Added for the full Problem Statement 02 scope (v1.1):
+
+| Method & path | Purpose | Auth |
+|---|---|---|
+| GET `/api/config` | Demo mode, uploads on/off, AI model status | — |
+| GET `/api/dashboard` | Lead funnel, tiers, follow-ups, plans, campaigns, model quality, activity | — |
+| GET `/api/leads/meta`, `/api/leads` | Lead list with AI scores (response chance, uplift, tier), filters, sort, paging | — |
+| GET / PATCH `/api/leads/{ref}` | Lead detail (scores per e-mail, SHAP drivers, timeline) / update status, owner, note, follow-up, contact | — |
+| POST `/api/leads/bulk` | Bulk status / contact / follow-up updates | — |
+| POST `/api/plans/{id}/pipeline` | After approval: mark targets as e-mailed and schedule follow-ups | — |
+| GET `/api/follow-ups?when=due\|upcoming` | Follow-up queue with next best action | — |
+| POST `/api/follow-ups/{ref}/draft`, `/done` | Draft a follow-up message; record sent / responded / stop | — |
+| GET `/api/studio/audiences` | Audiences with predicted and measured (held-out) effect of each e-mail | — |
+| POST `/api/studio/content`, `/api/studio/social-plan` | Content assistant; social media calendar | — |
+| GET / DELETE `/api/studio/drafts` | Saved drafts | — |
+| POST / GET / DELETE `/api/campaigns` | AI campaign generator (uplift plan + brief + copy) | — |
+
+Lead, follow-up and content edits are internal workspace changes and need no key; approvals, exports and uploads do.
+In demo mode (`INCREMENTAL_DEMO_MODE=1`) uploads are refused (403), approvals need no key and only the newest plans are kept.
+Text generation (`backend/app/genai.py`) calls any OpenAI-compatible endpoint when configured and falls back to labelled templates;
+prompts contain the user's inputs and audience-level figures only.
+
 Changes from the original proposal: model training runs from the CLI only (the locked test set must be evaluated once, so the UI cannot retrain); retraining from uploaded results (F12) and the optional LLM summary (F13) were not built.
 
 ## 5. Authentication, privacy, security
