@@ -14,3 +14,4 @@ frontend/dist/
 data/uploads/
 .claude/
 reports/*.log
+build/

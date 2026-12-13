@@ -1,10 +1,11 @@
-import { CheckCircle2, Download, Play, Upload, X } from 'lucide-react'
+import { CheckCircle2, Download, Play, Upload, Users, X } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import {
   api, fmt, GROUP_HELP, GROUP_LABEL, pct, pts, STRATEGY_LABEL,
   type CustomerDetail, type PlanSummary, type Recommendation,
 } from '../api'
-import { Badge, Card, ErrorBox, GROUP_TONE, IntervalBar, Loading, Note, Stat } from '../ui'
+import { useConfig, useGo } from '../config'
+import { Badge, Button, Card, ErrorBox, GROUP_TONE, IntervalBar, Loading, Note, NumberInput, Stat } from '../ui'
 
 const KEY_STORE = 'incremental.apiKey'
 
@@ -42,8 +43,8 @@ export default function Planner() {
             <input type="range" min={5} max={100} step={5} value={budget} onChange={e => setBudget(+e.target.value)}
               className="mt-3 w-full accent-brand-600" aria-label="Contact budget percent" />
           </label>
-          <NumberField label="Value of one extra visit (₹)" value={value} onChange={setValue} min={1} />
-          <NumberField label="Cost per e-mail (₹)" value={cost} onChange={setCost} min={0} />
+          <label className="block text-sm font-medium">Value of one extra visit (₹)<NumberInput value={value} onChange={setValue} min={1} /></label>
+          <label className="block text-sm font-medium">Cost per e-mail (₹)<NumberInput value={cost} onChange={setCost} min={0} /></label>
           <button onClick={() => run()} disabled={busy}
             className="inline-flex h-10 items-center justify-center gap-2 rounded-lg bg-brand-600 px-5 text-sm font-semibold text-white shadow-sm hover:bg-brand-700 disabled:opacity-60">
             <Play className="h-4 w-4" />{busy ? 'Planning…' : 'Build plan'}
@@ -52,6 +53,10 @@ export default function Planner() {
         <SourcePicker source={source} onChange={s => { setSource(s); run(s) }} />
       </Card>
 
+      {plan && !busy && (Math.round((plan.budget_fraction ?? 0) * 100) !== budget || plan.value_per_response !== value || plan.cost_per_contact !== cost) && (
+        <div role="status" className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">
+          The inputs changed since this plan was built. Press <strong>Build plan</strong> to update the numbers below.</div>
+      )}
       {error ? <ErrorBox error={error} /> : null}
       {!plan && busy && <Loading label="Scoring customers…" />}
       {plan && <PlanView plan={plan} onApproved={setPlan} key={plan.id} />}
@@ -59,22 +64,14 @@ export default function Planner() {
   )
 }
 
-function NumberField({ label, value, onChange, min }: { label: string; value: number; onChange: (v: number) => void; min: number }) {
-  return (
-    <label className="block text-sm font-medium">{label}
-      <input type="number" min={min} value={value} onChange={e => onChange(Math.max(min, +e.target.value))}
-        className="num mt-2 h-10 w-full rounded-lg border border-slate-300 px-3 text-sm focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-100" />
-    </label>
-  )
-}
-
 function SourcePicker({ source, onChange }: { source: string; onChange: (s: string) => void }) {
+  const cfg = useConfig()
   const [err, setErr] = useState<unknown>(null)
   const [uploading, setUploading] = useState(false)
   const onFile = async (f: File | undefined) => {
     if (!f) return
-    const key = sessionStorage.getItem(KEY_STORE) || window.prompt('API key (from your .env file) to upload data') || ''
-    if (!key) return
+    const key = cfg.api_key_required ? (sessionStorage.getItem(KEY_STORE) || window.prompt('API key (from your .env file) to upload data') || '') : ''
+    if (cfg.api_key_required && !key) return
     setUploading(true); setErr(null)
     try {
       const up = await api.upload(f, key)
@@ -89,10 +86,16 @@ function SourcePicker({ source, onChange }: { source: string; onChange: (s: stri
         className={`rounded-full px-3 py-1 ${source === 'holdout' ? 'bg-brand-50 font-medium text-brand-700' : 'text-slate-600 hover:bg-slate-100'}`}>
         Held-out test customers (12,800, outcomes known)
       </button>
-      <label className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full px-3 py-1 ${source.startsWith('upload') ? 'bg-brand-50 font-medium text-brand-700' : 'text-slate-600 hover:bg-slate-100'}`}>
-        <Upload className="h-3.5 w-3.5" />{uploading ? 'Uploading…' : source.startsWith('upload') ? 'Your uploaded list' : 'Upload your customer list (CSV)'}
-        <input type="file" accept=".csv" className="sr-only" onChange={e => onFile(e.target.files?.[0])} />
-      </label>
+      {cfg.uploads_enabled ? (
+        <label className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full px-3 py-1 ${source.startsWith('upload') ? 'bg-brand-50 font-medium text-brand-700' : 'text-slate-600 hover:bg-slate-100'}`}>
+          <Upload className="h-3.5 w-3.5" />{uploading ? 'Uploading…' : source.startsWith('upload') ? 'Your uploaded list' : 'Upload your customer list (CSV)'}
+          <input type="file" accept=".csv" className="sr-only" onChange={e => { onFile(e.target.files?.[0]); e.target.value = '' }} />
+        </label>
+      ) : (
+        <span className="inline-flex items-center gap-1.5 px-3 py-1 text-slate-400" title="Run the app locally to upload your own customer list">
+          <Upload className="h-3.5 w-3.5" />Uploads are off in the public demo</span>
+      )}
+      {cfg.uploads_enabled && <span className="w-full text-xs text-slate-400">CSV columns: recency, history, mens, womens, zip_code (Urban/Suburban/Rural), newbie, channel (Phone/Web/Multichannel). No names, e-mails or phone numbers.</span>}
       {err ? <div className="w-full"><ErrorBox error={err} /></div> : null}
     </div>
   )
@@ -156,6 +159,8 @@ function StrategyComparison({ plan }: { plan: PlanSummary }) {
 }
 
 function Groups({ plan }: { plan: PlanSummary }) {
+  const total = Object.values(plan.groups).reduce((a, b) => a + b, 0) || 1
+  const top = Object.entries(plan.groups).sort((a, b) => b[1] - a[1])[0]
   return (
     <Card title="Who is who" subtitle="Customer groups from each customer's estimated effect and its uncertainty">
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
@@ -167,6 +172,11 @@ function Groups({ plan }: { plan: PlanSummary }) {
           </div>
         ))}
       </div>
+      {top && top[1] / total > 0.9 && top[0] === 'persuadable' && (
+        <div className="mt-4"><Note>Almost every customer is persuadable here because the men's e-mail raised visits for nearly everyone in this experiment
+          (about +7.7 points on average). Groups separate customers more when a message helps some and not others; the ranking in the table below still
+          orders customers by how much they gain. Ranges come from model refits and understate total uncertainty.</Note></div>
+      )}
     </Card>
   )
 }
@@ -306,13 +316,14 @@ function CustomerDrawer({ planId, customerRef, onClose }: { planId: number; cust
 }
 
 function ApprovalBar({ plan, onApproved }: { plan: PlanSummary; onApproved: (p: PlanSummary) => void }) {
+  const cfg = useConfig()
   const [name, setName] = useState('')
   const [key, setKey] = useState(sessionStorage.getItem(KEY_STORE) ?? '')
   const [error, setError] = useState<unknown>(null)
   const [busy, setBusy] = useState(false)
   const approve = async () => {
     setBusy(true); setError(null)
-    try { onApproved(await api.approve(plan.id, name.trim(), key)); sessionStorage.setItem(KEY_STORE, key) } catch (e) { setError(e) } finally { setBusy(false) }
+    try { onApproved(await api.approve(plan.id, name.trim(), key)); if (key) sessionStorage.setItem(KEY_STORE, key) } catch (e) { setError(e) } finally { setBusy(false) }
   }
   if (plan.status === 'approved') {
     return (
@@ -323,23 +334,52 @@ function ApprovalBar({ plan, onApproved }: { plan: PlanSummary; onApproved: (p: 
           <a href={api.exportUrl(plan.id)} className="inline-flex items-center gap-2 rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-800">
             <Download className="h-4 w-4" />Export {fmt(plan.contacts)} targets (CSV)</a>
         </div>
+        {plan.source === 'holdout' && plan.contacts > 0 && <PipelineBar plan={plan} />}
       </Card>
     )
   }
   return (
     <Card title="Human approval" subtitle="Nothing is sent by this app. A person must approve the plan before the target list can be exported, and every approval is logged.">
-      <div className="grid gap-3 md:grid-cols-[1fr_1fr_auto] md:items-end">
+      <div className={`grid gap-3 md:items-end ${cfg.api_key_required ? 'md:grid-cols-[1fr_1fr_auto]' : 'md:grid-cols-[1fr_auto]'}`}>
         <label className="text-sm font-medium">Approved by
           <input value={name} onChange={e => setName(e.target.value)} placeholder="Your name"
             className="mt-2 h-10 w-full rounded-lg border border-slate-300 px-3 text-sm focus:border-brand-500 focus:outline-none" /></label>
-        <label className="text-sm font-medium">API key
+        {cfg.api_key_required && <label className="text-sm font-medium">API key
           <input type="password" value={key} onChange={e => setKey(e.target.value)} placeholder="From your .env file"
-            className="mt-2 h-10 w-full rounded-lg border border-slate-300 px-3 text-sm focus:border-brand-500 focus:outline-none" /></label>
-        <button onClick={approve} disabled={busy || !name.trim() || !key}
+            className="mt-2 h-10 w-full rounded-lg border border-slate-300 px-3 text-sm focus:border-brand-500 focus:outline-none" /></label>}
+        <button onClick={approve} disabled={busy || !name.trim() || (cfg.api_key_required && !key)}
           className="h-10 rounded-lg bg-emerald-600 px-5 text-sm font-semibold text-white hover:bg-emerald-700 disabled:opacity-50">Approve plan</button>
       </div>
       {error ? <div className="mt-3"><ErrorBox error={error} /></div> : null}
       <p className="mt-3 text-xs text-slate-400">Before sending, make sure every recipient has opted in to marketing messages (DPDP Act 2023, TRAI and e-mail rules).</p>
     </Card>
+  )
+}
+
+function PipelineBar({ plan }: { plan: PlanSummary }) {
+  const go = useGo()
+  const [days, setDays] = useState('7')
+  const [done, setDone] = useState<number | null>(null)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<unknown>(null)
+  const add = async () => {
+    setBusy(true); setError(null)
+    try { setDone((await api.toPipeline(plan.id, +days)).added) } catch (e) { setError(e) } finally { setBusy(false) }
+  }
+  return (
+    <div className="mt-4 border-t border-slate-100 pt-4 text-sm">
+      {done === null ? (
+        <div className="flex flex-wrap items-center gap-2">
+          <span>After sending, add the {fmt(plan.contacts)} targets to the lead pipeline as e-mailed and schedule follow-ups in</span>
+          <select value={days} onChange={e => setDays(e.target.value)} className="h-8 rounded border border-slate-300 bg-white px-2 text-xs">
+            {['0', '3', '7', '14'].map(d => <option key={d} value={d}>{d === '0' ? 'today' : `${d} days`}</option>)}</select>
+          <Button small tone="secondary" disabled={busy} onClick={add}><Users className="h-3.5 w-3.5" />Add to pipeline</Button>
+        </div>
+      ) : (
+        <div className="flex flex-wrap items-center gap-2 text-emerald-700"><CheckCircle2 className="h-4 w-4" />{fmt(done)} leads updated.
+          <button className="font-medium text-brand-700 underline" onClick={() => go('followups')}>Open the follow-up assistant</button></div>
+      )}
+      {error ? <div className="mt-2"><ErrorBox error={error} /></div> : null}
+    </div>
   )
 }

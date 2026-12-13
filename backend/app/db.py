@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from datetime import datetime, timezone
 
-from sqlalchemy import JSON, Float, ForeignKey, Integer, String, create_engine, DateTime
+from sqlalchemy import JSON, DateTime, Float, ForeignKey, Integer, String, UniqueConstraint, create_engine
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship, sessionmaker
 
 from .settings import DB_PATH
@@ -77,6 +77,57 @@ class AuditLog(Base):
     action: Mapped[str] = mapped_column(String(50))
     entity: Mapped[str] = mapped_column(String(50))
     detail: Mapped[dict] = mapped_column(JSON)
+
+
+class Lead(Base):
+    """Pipeline state of one customer (lead). Model scores are computed live; only what a person changes is stored."""
+    __tablename__ = "leads"
+    __table_args__ = (UniqueConstraint("dataset", "customer_ref"),)
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    dataset: Mapped[str] = mapped_column(String(50))
+    customer_ref: Mapped[str] = mapped_column(String(20), index=True)
+    status: Mapped[str] = mapped_column(String(20), default="new", index=True)
+    owner: Mapped[str | None] = mapped_column(String(100), nullable=True)
+    last_action: Mapped[int | None] = mapped_column(Integer, nullable=True)  # e-mail last sent (arm index)
+    contacted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    next_follow_up: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True, index=True)
+    follow_ups_sent: Mapped[int] = mapped_column(Integer, default=0)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, onupdate=utcnow)
+    events = relationship("LeadEvent", back_populates="lead", cascade="all, delete-orphan", order_by="LeadEvent.id")
+
+
+class LeadEvent(Base):
+    __tablename__ = "lead_events"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    lead_id: Mapped[int] = mapped_column(ForeignKey("leads.id"), index=True)
+    at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    kind: Mapped[str] = mapped_column(String(30))  # status, note, contacted, follow_up_scheduled, follow_up_sent
+    text: Mapped[str] = mapped_column(String(1000))
+    lead = relationship("Lead", back_populates="events")
+
+
+class ContentDraft(Base):
+    """Generated marketing text (e-mail, social post, follow-up, campaign brief)."""
+    __tablename__ = "content_drafts"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    kind: Mapped[str] = mapped_column(String(30), index=True)
+    title: Mapped[str] = mapped_column(String(200))
+    inputs: Mapped[dict] = mapped_column(JSON)
+    output: Mapped[dict] = mapped_column(JSON)
+    generator: Mapped[str] = mapped_column(String(100))  # "template" or "llm:<model>"
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
+class Campaign(Base):
+    """A generated campaign: a targeting plan (ML) plus its brief and message drafts."""
+    __tablename__ = "campaigns"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    name: Mapped[str] = mapped_column(String(200))
+    plan_id: Mapped[int] = mapped_column(ForeignKey("plans.id"))
+    goal: Mapped[str] = mapped_column(String(200))
+    brief: Mapped[dict] = mapped_column(JSON)
+    generator: Mapped[str] = mapped_column(String(100))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
 
 
 def make_engine(path=DB_PATH):

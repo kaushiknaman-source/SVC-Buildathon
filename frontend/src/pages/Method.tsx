@@ -20,10 +20,18 @@ export default function Method() {
       <Card title="How we keep the evaluation honest">
         <ul className="list-disc space-y-1.5 pl-5 text-sm text-slate-600">
           <li>20% of customers are locked away before any modelling (hash-checked) and used for evaluation <strong>once</strong>.</li>
-          <li>Models and settings are chosen by 5-fold cross-validation on the other 80% only.</li>
+          <li>Models and settings are chosen by cross-validation on the other 80% only (5 folds on Hillstrom, 3 on the much larger Criteo sample).</li>
           <li>Outcome columns can never become model inputs (automated leakage tests), and a placebo test with shuffled treatment finds no signal.</li>
           <li>Every comparison is shown with a bootstrap 95% confidence interval; where intervals overlap we say the difference is not significant.</li>
           <li>Policy values use inverse-propensity weighting with the experiment's known assignment probabilities, which is unbiased in a randomised trial.</li>
+        </ul>
+      </Card>
+      <Card title="What is machine learning, and what is assistance">
+        <ul className="list-disc space-y-1.5 pl-5 text-sm text-slate-600">
+          <li><strong>Validated by the experiment:</strong> who to contact and with which e-mail, lead scores and priority tiers, expected and measured extra visits, customer groups and segment rules.</li>
+          <li><strong>Rules built on the model:</strong> follow-up recommendations use each e-mail's estimated effect, but the experiment tested one e-mail per customer, so follow-up effects are not validated.</li>
+          <li><strong>Writing assistance:</strong> e-mail copy, ad copy, social captions and campaign names are written by a language model if one is connected (or by labelled templates). They start from the measured audience facts but are not themselves predictions; review them before use. No customer records are sent to the language model.</li>
+          <li><strong>General guidelines:</strong> social posting times are common defaults, not learned from data.</li>
         </ul>
       </Card>
       <Card title="Limitations">

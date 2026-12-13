@@ -2,6 +2,9 @@ import { api, fmt, pct, pts } from '../api'
 import { Card, ErrorBox, IntervalBar, Loading, Note, Stat } from '../ui'
 import { useAsync } from '../useAsync'
 
+const COLUMN_LABEL: Record<string, string> = {
+  recency: 'Months since purchase', history: 'Past spend ($)', mens: "Bought men's", womens: "Bought women's", newbie: 'New customer',
+}
 const OUTCOME_LABEL: Record<string, string> = { visit: 'Website visit', conversion: 'Purchase', spend: 'Spend ($)' }
 
 export default function Overview() {
@@ -38,14 +41,14 @@ export default function Overview() {
           The planner asks the next question: <strong>for which customers</strong>, and <strong>with which e-mail</strong>.</Note></div>
       </Card>
 
-      <Card title="Randomisation check" subtitle="Customer characteristics before the campaign should be the same in every group. They are, so the groups are comparable.">
+      <Card title="Randomisation check" subtitle="Average customer characteristics before the campaign should be the same in every group. They are, so the groups are comparable.">
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead><tr className="border-b border-slate-200 text-left text-xs uppercase text-slate-500">
-              <th className="py-2 pr-4">Group</th>{Object.keys(Object.values(p.balance)[0]).map(c => <th key={c} className="py-2 pr-4 text-right">{c}</th>)}</tr></thead>
+              <th className="py-2 pr-4">Group</th>{Object.keys(Object.values(p.balance)[0]).map(c => <th key={c} className="py-2 pr-4 text-right">{COLUMN_LABEL[c] ?? c}</th>)}</tr></thead>
             <tbody>{Object.entries(p.balance).map(([g, row]) => (
               <tr key={g} className="border-b border-slate-100 last:border-0"><td className="py-2 pr-4 font-medium">{g}</td>
-                {Object.values(row).map((v, i) => <td key={i} className="num py-2 pr-4 text-right">{v.toFixed(3)}</td>)}</tr>))}
+                {Object.entries(row).map(([c, v]) => <td key={c} className="num py-2 pr-4 text-right">{c === 'history' ? v.toFixed(1) : c === 'recency' ? v.toFixed(2) : `${(v * 100).toFixed(1)}%`}</td>)}</tr>))}
             </tbody>
           </table>
         </div>

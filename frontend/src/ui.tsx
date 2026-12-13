@@ -1,5 +1,5 @@
-import { AlertTriangle, Info, Loader2 } from 'lucide-react'
-import type { ReactNode } from 'react'
+import { AlertTriangle, Check, Copy, Info, Loader2, X } from 'lucide-react'
+import { useEffect, useState, type ReactNode } from 'react'
 
 export function Card({ title, subtitle, action, children, className = '' }: {
   title?: ReactNode; subtitle?: ReactNode; action?: ReactNode; children: ReactNode; className?: string
@@ -80,4 +80,112 @@ export function IntervalBar({ value, ci, min, max, highlight }: { value: number;
         style={{ left: x(value) }} />
     </div>
   )
+}
+
+export const TIER_TONE: Record<string, 'green' | 'blue' | 'slate' | 'rose'> = { A: 'green', B: 'blue', C: 'slate', D: 'rose' }
+export const STATUS_TONE: Record<string, 'slate' | 'blue' | 'green' | 'amber' | 'rose' | 'violet'> = {
+  new: 'slate', contacted: 'blue', responded: 'green', converted: 'violet', unsubscribed: 'rose', lost: 'amber',
+}
+
+/** Says honestly where generated text came from. */
+export function GeneratorBadge({ generator }: { generator: string }) {
+  if (generator.startsWith('llm:')) return <Badge tone="violet">Written by AI model · {generator.slice(4)}</Badge>
+  return <Badge tone="amber">{generator === 'template' ? 'Template draft (no AI model connected)' : `Template draft · ${generator.replace(/^template \(|\)$/g, '')}`}</Badge>
+}
+
+export function CopyButton({ text, label = 'Copy' }: { text: string; label?: string }) {
+  const [done, setDone] = useState(false)
+  return (
+    <button type="button" onClick={() => { navigator.clipboard?.writeText(text).then(() => { setDone(true); setTimeout(() => setDone(false), 1500) }) }}
+      className="inline-flex items-center gap-1 rounded-md border border-slate-200 px-2 py-1 text-xs text-slate-600 hover:bg-slate-50">
+      {done ? <Check className="h-3.5 w-3.5 text-emerald-600" /> : <Copy className="h-3.5 w-3.5" />}{done ? 'Copied' : label}
+    </button>
+  )
+}
+
+export function Tabs<T extends string>({ value, onChange, items }: { value: T; onChange: (v: T) => void; items: { id: T; label: ReactNode }[] }) {
+  return (
+    <div role="tablist" className="inline-flex flex-wrap gap-1 rounded-lg bg-slate-100 p-1 text-sm">
+      {items.map(i => (
+        <button key={i.id} role="tab" aria-selected={value === i.id} onClick={() => onChange(i.id)}
+          className={`rounded-md px-3 py-1.5 ${value === i.id ? 'bg-white font-medium text-slate-900 shadow-sm' : 'text-slate-600 hover:text-slate-900'}`}>{i.label}</button>
+      ))}
+    </div>
+  )
+}
+
+export const inputCls = 'mt-1.5 h-10 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-100'
+
+export function Field({ label, hint, children }: { label: string; hint?: ReactNode; children: ReactNode }) {
+  return (
+    <label className="block text-sm font-medium text-slate-700">{label}{children}
+      {hint && <span className="mt-1 block text-xs font-normal text-slate-500">{hint}</span>}
+    </label>
+  )
+}
+
+export function TextInput({ value, onChange, ...rest }: { value: string; onChange: (v: string) => void; placeholder?: string; maxLength?: number; type?: string }) {
+  return <input value={value} onChange={e => onChange(e.target.value)} className={inputCls} {...rest} />
+}
+
+/** Number input that lets the field be cleared while typing; only valid numbers reach the parent. */
+export function NumberInput({ value, onChange, min, max, step }: { value: number; onChange: (v: number) => void; min?: number; max?: number; step?: number }) {
+  const [text, setText] = useState(String(value))
+  useEffect(() => { if (Number(text) !== value) setText(String(value)) }, [value]) // eslint-disable-line react-hooks/exhaustive-deps
+  const commit = (t: string) => {
+    const v = Number(t)
+    if (t.trim() !== '' && Number.isFinite(v) && (min === undefined || v >= min) && (max === undefined || v <= max)) onChange(v)
+  }
+  const invalid = text.trim() === '' || !Number.isFinite(Number(text)) || (min !== undefined && Number(text) < min) || (max !== undefined && Number(text) > max)
+  return (
+    <input type="number" inputMode="decimal" value={text} min={min} max={max} step={step} aria-invalid={invalid}
+      onChange={e => { setText(e.target.value); commit(e.target.value) }} onBlur={() => { if (invalid) setText(String(value)) }}
+      className={`num ${inputCls} ${invalid ? 'border-rose-400 focus:border-rose-500 focus:ring-rose-100' : ''}`} />
+  )
+}
+
+export function Select({ value, onChange, options }: { value: string; onChange: (v: string) => void; options: { value: string; label: string }[] }) {
+  return (
+    <select value={value} onChange={e => onChange(e.target.value)} className={inputCls}>
+      {options.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
+    </select>
+  )
+}
+
+export function Button({ children, onClick, disabled, tone = 'primary', type = 'button', small }: {
+  children: ReactNode; onClick?: () => void; disabled?: boolean; tone?: 'primary' | 'secondary' | 'good' | 'danger'; type?: 'button' | 'submit'; small?: boolean
+}) {
+  const map = {
+    primary: 'bg-brand-600 text-white hover:bg-brand-700', secondary: 'border border-slate-300 bg-white text-slate-700 hover:bg-slate-50',
+    good: 'bg-emerald-600 text-white hover:bg-emerald-700', danger: 'border border-rose-200 bg-white text-rose-700 hover:bg-rose-50',
+  }
+  return (
+    <button type={type} onClick={onClick} disabled={disabled}
+      className={`inline-flex items-center justify-center gap-2 rounded-lg font-semibold shadow-sm disabled:cursor-not-allowed disabled:opacity-50 ${small ? 'h-8 px-3 text-xs' : 'h-10 px-4 text-sm'} ${map[tone]}`}>
+      {children}
+    </button>
+  )
+}
+
+export function Drawer({ title, onClose, children }: { title: ReactNode; onClose: () => void; children: ReactNode }) {
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [onClose])
+  return (
+    <div className="fixed inset-0 z-40 flex justify-end bg-slate-900/30" onClick={onClose}>
+      <div role="dialog" aria-modal="true" onClick={e => e.stopPropagation()} className="h-full w-full max-w-md overflow-y-auto bg-white p-6 shadow-xl">
+        <div className="flex items-center justify-between gap-3">
+          <h3 className="text-sm font-semibold">{title}</h3>
+          <button onClick={onClose} aria-label="Close" className="rounded p-1 hover:bg-slate-100"><X className="h-4 w-4" /></button>
+        </div>
+        {children}
+      </div>
+    </div>
+  )
+}
+
+export function Empty({ children }: { children: ReactNode }) {
+  return <div className="rounded-lg border border-dashed border-slate-300 p-6 text-center text-sm text-slate-500">{children}</div>
 }

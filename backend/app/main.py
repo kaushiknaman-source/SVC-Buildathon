@@ -2,7 +2,6 @@
 from __future__ import annotations
 
 import hashlib
-import json
 import io
 import logging
 import re
@@ -12,23 +11,25 @@ from contextlib import asynccontextmanager
 
 import numpy as np
 import pandas as pd
-from fastapi import Depends, FastAPI, File, Header, HTTPException, Query, Request, UploadFile
+from fastapi import Depends, FastAPI, File, HTTPException, Query, Request, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse, StreamingResponse
+from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
+from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 from scipy import stats
-from sqlalchemy import func, select
+from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session
 
 from ml import metrics as M
 from ml.config import SPECS
 from ml.data import load_processed
-from ml.learners import BASELINES, UPLIFT_LEARNERS
-from ml.planner import PlanInputs, compare_strategies_on_holdout, customer_groups, plan_actions
+from ml.learners import BASELINES
+from ml.planner import PlanInputs, plan_actions
 
-from . import settings
-from .db import Approval, AuditLog, Plan, Recommendation, Upload, get_session, init_db
-from .registry import ModelNotTrained, get_bundle, trained_outcomes
+from . import genai, settings
+from .common import ApiError, audit, iso, no_demo_uploads, outcome_or_409, require_key, spec_or_404
+from .db import Approval, AuditLog, Campaign, Plan, Recommendation, Upload, get_session, init_db
+from .registry import ModelNotTrained, get_bundle, load_reports, trained_outcomes
 
 log = logging.getLogger("incremental")
 
@@ -39,24 +40,21 @@ async def lifespan(_: FastAPI):
 
     def _warm():  # load the demo model in the background so the first request is fast
         try:
-            get_bundle("hillstrom", "visit").get_explainer()
+            b = get_bundle("hillstrom", "visit")
+            b.strategy_comparison(0.2)
+            b.get_explainer()
         except Exception:  # model not trained yet: endpoints report it with a 409
             pass
     threading.Thread(target=_warm, daemon=True).start()
     yield
 
 
-app = FastAPI(lifespan=lifespan, title="Incremental API", version="1.0.0",
+app = FastAPI(lifespan=lifespan, title="Incremental API", version="1.1.0",
               description="Uplift-based campaign targeting, evaluated on held-out randomised-trial data.")
 app.add_middleware(CORSMiddleware, allow_origins=[settings.CORS_ORIGIN], allow_methods=["*"], allow_headers=["*"])
 
 
 # ------------------------------------------------------------------ errors
-class ApiError(HTTPException):
-    def __init__(self, status: int, code: str, message: str, details=None):
-        super().__init__(status, detail={"code": code, "message": message, "details": details})
-
-
 @app.exception_handler(HTTPException)
 async def _http_error(_: Request, exc: HTTPException):
     d = exc.detail if isinstance(exc.detail, dict) else {"code": "error", "message": str(exc.detail), "details": None}
@@ -75,35 +73,17 @@ async def _unhandled(_: Request, exc: Exception):
     return JSONResponse(status_code=500, content={"error": {"code": "internal", "message": f"Internal error (ref {rid})", "details": None}})
 
 
-def require_key(x_api_key: str | None = Header(default=None)):
-    if not settings.API_KEY:
-        raise ApiError(503, "no_api_key_configured", "Set INCREMENTAL_API_KEY in .env to enable write endpoints")
-    if x_api_key != settings.API_KEY:
-        raise ApiError(401, "unauthorised", "Missing or invalid X-API-Key header")
-
-
-def audit(s: Session, action: str, entity: str, detail: dict):
-    s.add(AuditLog(action=action, entity=entity, detail=detail))
-
-
-def _spec(dataset: str):
-    if dataset not in SPECS:
-        raise ApiError(404, "unknown_dataset", f"Unknown dataset '{dataset}'")
-    return SPECS[dataset]
-
-
-def _outcome(dataset: str, outcome: str | None) -> str:
-    spec = _spec(dataset)
-    outcome = outcome or spec.primary_outcome
-    if outcome not in trained_outcomes(dataset):
-        raise ModelNotTrained(f"No trained model for {dataset}/{outcome}")
-    return outcome
-
-
 # ------------------------------------------------------------------ meta
 @app.get("/api/health")
 def health():
     return {"status": "ok"}
+
+
+@app.get("/api/config")
+def config():
+    """What the web app should enable."""
+    return {"demo_mode": settings.DEMO_MODE, "uploads_enabled": not settings.DEMO_MODE,
+            "api_key_required": not settings.DEMO_MODE, **genai.status()}
 
 
 @app.get("/api/datasets")
@@ -118,7 +98,7 @@ def list_datasets():
 
 @app.get("/api/datasets/{dataset}/profile")
 def dataset_profile(dataset: str):
-    spec = _spec(dataset)
+    spec = spec_or_404(dataset)
     try:
         df = load_processed(dataset)
     except FileNotFoundError as e:
@@ -145,22 +125,21 @@ def dataset_profile(dataset: str):
 
 @app.get("/api/models/{dataset}/evaluation")
 def evaluation(dataset: str, outcome: str | None = None):
-    outcome = _outcome(dataset, outcome)
-    b = get_bundle(dataset, outcome)
-    cv = b.cv_report
+    """Saved locked-test and cross-validation reports (no data needs to be loaded)."""
+    outcome = outcome_or_409(dataset, outcome)
+    r = load_reports(dataset, outcome)
+    cv = r["cv"]
     leaderboard = [{"learner": k, "cv_qini_x1000": v["cv_qini_x1000"], "config": v["config"],
                     "kind": "baseline" if k in BASELINES else "uplift"} for k, v in cv["best_per_learner"].items()]
-    leaderboard.sort(key=lambda r: -r["cv_qini_x1000"])
-    from ml.config import REPORTS_DIR
-    pol = REPORTS_DIR / f"{dataset}_{outcome}_cv_policy.json"
-    cv_policy = json.loads(pol.read_text()) if pol.exists() else None
-    return {"test": b.test_report, "cv_leaderboard": leaderboard, "cv_objective": cv["objective"],
-            "n_configs_tried": len(cv["all_configs"]), "champion": b.champion_name, "cv_policy": cv_policy}
+    leaderboard.sort(key=lambda row: -row["cv_qini_x1000"])
+    return {"test": r["test"], "cv_leaderboard": leaderboard, "cv_objective": cv["objective"],
+            "n_configs_tried": len(cv["all_configs"]), "champion": r["champion"], "cv_policy": r["cv_policy"],
+            "cv_folds": cv.get("folds")}
 
 
 @app.get("/api/models/{dataset}/segments")
 def segments(dataset: str, arm: int = Query(1, ge=1), outcome: str | None = None):
-    outcome = _outcome(dataset, outcome)
+    outcome = outcome_or_409(dataset, outcome)
     b = get_bundle(dataset, outcome)
     if arm >= b.spec.n_arms:
         raise ApiError(422, "bad_arm", f"arm must be between 1 and {b.spec.n_arms - 1}")
@@ -172,11 +151,12 @@ def segments(dataset: str, arm: int = Query(1, ge=1), outcome: str | None = None
 
 # ------------------------------------------------------------------ uploads
 PII_PATTERN = re.compile(r"(e-?mail|phone|mobile|name|address|aadhaar|pan_?no|ssn|dob|birth)", re.I)
+CATEGORY_ALIASES = {"zip_code": {"suburban": "Surburban"}}  # the source data spells it "Surburban"
 
 
-@app.post("/api/uploads", dependencies=[Depends(require_key)])
+@app.post("/api/uploads", dependencies=[Depends(no_demo_uploads), Depends(require_key)])
 async def upload_customers(dataset: str = Query("hillstrom"), file: UploadFile = File(...), s: Session = Depends(get_session)):
-    spec = _spec(dataset)
+    spec = spec_or_404(dataset)
     if not (file.filename or "").lower().endswith(".csv"):
         raise ApiError(422, "bad_file_type", "Only .csv files are accepted")
     raw = await file.read(settings.MAX_UPLOAD_BYTES + 1)
@@ -186,6 +166,8 @@ async def upload_customers(dataset: str = Query("hillstrom"), file: UploadFile =
         df = pd.read_csv(io.BytesIO(raw))
     except Exception:
         raise ApiError(422, "unreadable_csv", "Could not parse the CSV file")
+    if df.empty:
+        raise ApiError(422, "empty_file", "The CSV file has no customer rows")
     pii = [c for c in df.columns if PII_PATTERN.search(str(c))]
     if pii:
         raise ApiError(422, "pii_columns", "Remove personal-data columns before uploading; they are not needed", {"columns": pii})
@@ -198,7 +180,22 @@ async def upload_customers(dataset: str = Query("hillstrom"), file: UploadFile =
     for c in spec.numeric + spec.binary:
         if not pd.api.types.is_numeric_dtype(df[c]):
             raise ApiError(422, "bad_type", f"Column '{c}' must be numeric", {"columns": [c]})
+    for c in spec.binary:
+        if not df[c].isin([0, 1]).all():
+            raise ApiError(422, "bad_value", f"Column '{c}' must contain only 0 or 1", {"columns": [c]})
+    if (df[list(spec.numeric)] < 0).any().any():
+        raise ApiError(422, "bad_value", "Numeric columns cannot be negative", {"columns": list(spec.numeric)})
     out = df[list(spec.features)].copy()
+    if spec.categorical:
+        dev = get_bundle(dataset, spec.primary_outcome).dev
+        for c in spec.categorical:
+            aliases = {**{str(v).lower(): v for v in dev[c].unique()}, **CATEGORY_ALIASES.get(c, {})}
+            mapped = out[c].astype(str).str.strip().str.lower().map(aliases)
+            if mapped.isna().any():
+                raise ApiError(422, "bad_category", f"Column '{c}' has unknown values",
+                               {"columns": [c], "allowed": sorted(map(str, dev[c].unique())),
+                                "found": sorted(out.loc[mapped.isna(), c].astype(str).unique())[:10]})
+            out[c] = mapped
     out.insert(0, "customer_ref", [f"U{i:07d}" for i in range(len(out))])
     settings.UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
     digest = hashlib.sha256(raw).hexdigest()
@@ -212,60 +209,78 @@ async def upload_customers(dataset: str = Query("hillstrom"), file: UploadFile =
     return {"id": up.id, "n_rows": up.n_rows, "dataset": dataset}
 
 
+def _upload_frame(s: Session, source: str, dataset: str) -> pd.DataFrame:
+    key = source.split(":", 1)[1] if ":" in source else ""
+    up = s.get(Upload, int(key)) if key.isdigit() else None
+    if up is None or up.dataset != dataset:
+        raise ApiError(404, "unknown_upload", "Upload not found for this dataset")
+    try:
+        return pd.read_parquet(up.path)
+    except FileNotFoundError:
+        raise ApiError(410, "upload_gone", "The uploaded file is no longer available; upload it again")
+
+
 # ------------------------------------------------------------------ plans
 class PlanRequest(BaseModel):
     dataset: str = "hillstrom"
     outcome: str | None = None
     source: str = Field("holdout", description="'holdout' (held-out randomised customers) or 'upload:<id>'")
     budget_fraction: float = Field(0.2, gt=0, le=1)
-    cost_per_contact: float = Field(0.0, ge=0)
-    value_per_response: float = Field(1.0, gt=0)
+    cost_per_contact: float = Field(0.0, ge=0, le=1e6)
+    value_per_response: float = Field(1.0, gt=0, le=1e9)
 
 
 def _plan_summary(p: Plan) -> dict:
     return {"id": p.id, "dataset": p.dataset, "outcome": p.outcome, "source": p.source, "model": p.model,
-            "budget_contacts": p.budget_contacts, "cost_per_contact": p.cost_per_contact,
-            "value_per_response": p.value_per_response, "status": p.status, "created_at": p.created_at.isoformat(),
-            "approved_by": p.approval.approved_by if p.approval else None, **p.summary}
+            "budget_contacts": p.budget_contacts, "budget_fraction": p.summary.get("budget_fraction"),
+            "cost_per_contact": p.cost_per_contact, "value_per_response": p.value_per_response, "status": p.status,
+            "created_at": iso(p.created_at), "approved_by": p.approval.approved_by if p.approval else None, **p.summary}
 
 
-@app.post("/api/plans")
-def create_plan(req: PlanRequest, s: Session = Depends(get_session)):
-    outcome = _outcome(req.dataset, req.outcome)
+def _prune_plans(s: Session):
+    """Public demo: keep only the most recent plans so the shared database stays small."""
+    newest = s.scalar(select(func.max(Plan.id))) or 0
+    cutoff = newest - settings.MAX_PLANS_KEPT
+    if cutoff <= 0:
+        return
+    keep_ids = select(Campaign.plan_id)  # plans used by saved campaigns are kept
+    old = select(Plan.id).where(Plan.id <= cutoff, Plan.id.not_in(keep_ids))
+    s.execute(delete(Recommendation).where(Recommendation.plan_id.in_(old)))
+    s.execute(delete(Approval).where(Approval.plan_id.in_(old)))
+    s.execute(delete(Plan).where(Plan.id.in_(old.scalar_subquery())))
+
+
+def make_plan(s: Session, req: PlanRequest) -> Plan:
+    """Score customers, choose who to contact with which e-mail, and (on held-out data) measure the result."""
+    outcome = outcome_or_409(req.dataset, req.outcome)
     b = get_bundle(req.dataset, outcome)
     spec = b.spec
     if req.source == "holdout":
         customers, scored, measurable = b.holdout, b.holdout_scored, True
     elif req.source.startswith("upload:"):
-        up = s.get(Upload, int(req.source.split(":", 1)[1])) if req.source.split(":", 1)[1].isdigit() else None
-        if up is None or up.dataset != req.dataset:
-            raise ApiError(404, "unknown_upload", "Upload not found for this dataset")
-        customers = pd.read_parquet(up.path)
+        customers = _upload_frame(s, req.source, req.dataset)
         scored, measurable = b.score(customers), False
     else:
         raise ApiError(422, "bad_source", "source must be 'holdout' or 'upload:<id>'")
 
     n = len(customers)
     budget = int(round(n * req.budget_fraction))
-    inp = PlanInputs(budget, req.cost_per_contact, req.value_per_response)
     tau, lo, hi = scored["tau"], scored["lo"], scored["hi"]
-    actions, profit = plan_actions(tau, inp)
-    groups = customer_groups(tau, lo, hi, scored["p_control"], breakeven=req.cost_per_contact / req.value_per_response)
+    actions, profit = plan_actions(tau, PlanInputs(budget, req.cost_per_contact, req.value_per_response))
+    groups = b.groups(scored, breakeven=req.cost_per_contact / req.value_per_response)
     contacted = actions > 0
     chosen = np.where(contacted, actions - 1, 0)
     idx = np.arange(n)
-    pred_incr = float(tau[idx, chosen][contacted].sum())
     pred_ci = None
-    if b.ensemble:
-        X = customers[b.features]
-        member_totals = [float(m.predict(X)[idx, chosen][contacted].sum()) for m in b.ensemble]
-        pred_ci = [float(np.quantile(member_totals, 0.05)), float(np.quantile(member_totals, 0.95))]
+    if scored["members"] is not None:
+        totals = scored["members"][:, idx, chosen][:, contacted].sum(axis=1)
+        pred_ci = [float(np.quantile(totals, 0.05)), float(np.quantile(totals, 0.95))]
 
     summary = {
-        "n_customers": n, "contacts": int(contacted.sum()),
+        "budget_fraction": req.budget_fraction, "n_customers": n, "contacts": int(contacted.sum()),
         "contacts_by_arm": {spec.arm_names[k]: int((actions == k).sum()) for k in range(spec.n_arms)},
         "groups": {g: int((groups == g).sum()) for g in ("persuadable", "sure_thing", "lost_cause", "sleeping_dog")},
-        "predicted_incremental": pred_incr, "predicted_incremental_ci90": pred_ci,
+        "predicted_incremental": float(tau[idx, chosen][contacted].sum()), "predicted_incremental_ci90": pred_ci,
         "expected_profit": float(profit[contacted].sum()),
         "measured": None, "strategy_comparison": None,
     }
@@ -274,15 +289,10 @@ def create_plan(req: PlanRequest, s: Session = Depends(get_session)):
         p, l, h = M.bootstrap_ci(lambda i: M.incremental_responses(actions[i], arm[i], y[i], b.arm_probs), n, 300, seed=0)
         summary["measured"] = {"incremental": p, "ci95": [l, h],
                                "note": "IPW estimate on held-out randomised customers the model never saw"}
-        learners = [l_ for l_ in ("random", "blanket", "propensity") + UPLIFT_LEARNERS
-                    if f"{l_}__a1" in b.holdout_preds.columns]
-        comp = compare_strategies_on_holdout(b.holdout_preds, b.arm_probs, spec.n_arms, req.budget_fraction, outcome, learners)
-        everyone = M.budget_policy(b.holdout_preds[[f"blanket__a{k}" for k in range(1, spec.n_arms)]].to_numpy(), 1.0)
-        p, l, h = M.bootstrap_ci(lambda i: M.incremental_responses(everyone[i], arm[i], y[i], b.arm_probs), n, 300, seed=0)
-        comp.insert(0, {"strategy": "contact_everyone", "incremental_responses": p, "ci": [l, h],
-                        "contacts": n, "n_customers": n})
-        summary["strategy_comparison"] = comp
+        summary["strategy_comparison"] = b.strategy_comparison(req.budget_fraction)
 
+    if settings.DEMO_MODE:
+        _prune_plans(s)
     plan = Plan(dataset=req.dataset, outcome=outcome, source=req.source, model=b.champion_name, budget_contacts=budget,
                 cost_per_contact=req.cost_per_contact, value_per_response=req.value_per_response, summary=summary)
     s.add(plan)
@@ -290,22 +300,29 @@ def create_plan(req: PlanRequest, s: Session = Depends(get_session)):
     order = np.lexsort((-profit, ~contacted))  # contacted first, then by expected profit
     rank = np.empty(n, dtype=int)
     rank[order] = np.arange(1, n + 1)
+    shown = np.where(contacted, chosen, tau.argmax(axis=1))
     refs = customers["customer_ref"].to_numpy()
     rows = [{"plan_id": plan.id, "customer_ref": str(refs[i]), "action": int(actions[i]),
-             "uplift": float(tau[i, chosen[i]] if contacted[i] else tau[i].max()),
-             "uplift_lo": float(lo[i, chosen[i] if contacted[i] else tau[i].argmax()]) if lo is not None else None,
-             "uplift_hi": float(hi[i, chosen[i] if contacted[i] else tau[i].argmax()]) if hi is not None else None,
+             "uplift": float(tau[i, shown[i]]),
+             "uplift_lo": float(lo[i, shown[i]]) if lo is not None else None,
+             "uplift_hi": float(hi[i, shown[i]]) if hi is not None else None,
              "expected_profit": float(profit[i]), "customer_group": str(groups[i]), "rank": int(rank[i])} for i in range(n)]
     s.execute(Recommendation.__table__.insert(), rows)
     audit(s, "create_plan", f"plan:{plan.id}", {"budget_fraction": req.budget_fraction, "source": req.source})
+    return plan
+
+
+@app.post("/api/plans")
+def create_plan(req: PlanRequest, s: Session = Depends(get_session)):
+    plan = make_plan(s, req)
     s.commit()
     return _plan_summary(plan)
 
 
-def _get_plan(s: Session, plan_id: int) -> Plan:
+def get_plan_or_404(s: Session, plan_id: int) -> Plan:
     p = s.get(Plan, plan_id)
     if p is None:
-        raise ApiError(404, "unknown_plan", f"Plan {plan_id} not found")
+        raise ApiError(404, "unknown_plan", f"Plan {plan_id} not found (plans in the public demo are kept for a limited time)")
     return p
 
 
@@ -316,13 +333,13 @@ def list_plans(s: Session = Depends(get_session)):
 
 @app.get("/api/plans/{plan_id}")
 def get_plan(plan_id: int, s: Session = Depends(get_session)):
-    return _plan_summary(_get_plan(s, plan_id))
+    return _plan_summary(get_plan_or_404(s, plan_id))
 
 
 @app.get("/api/plans/{plan_id}/recommendations")
 def recommendations(plan_id: int, page: int = Query(1, ge=1), size: int = Query(50, ge=1, le=500),
                     group: str | None = None, contacted: bool | None = None, s: Session = Depends(get_session)):
-    p = _get_plan(s, plan_id)
+    p = get_plan_or_404(s, plan_id)
     spec = SPECS[p.dataset]
     q = select(Recommendation).where(Recommendation.plan_id == plan_id)
     if group:
@@ -337,31 +354,35 @@ def recommendations(plan_id: int, page: int = Query(1, ge=1), size: int = Query(
          "expected_profit": r.expected_profit, "group": r.customer_group, "rank": r.rank} for r in rows]}
 
 
-@app.get("/api/plans/{plan_id}/customers/{ref}")
-def customer_detail(plan_id: int, ref: str, s: Session = Depends(get_session)):
-    p = _get_plan(s, plan_id)
-    b = get_bundle(p.dataset, p.outcome)
-    r = s.scalar(select(Recommendation).where(Recommendation.plan_id == plan_id, Recommendation.customer_ref == ref))
-    if r is None:
-        raise ApiError(404, "unknown_customer", f"Customer {ref} not in plan {plan_id}")
-    if p.source == "holdout":
-        rows = b.holdout[b.holdout.customer_ref == ref]
-    else:
-        up = s.get(Upload, int(p.source.split(":")[1]))
-        df = pd.read_parquet(up.path)
-        rows = df[df.customer_ref == ref]
-    x = rows[b.features].iloc[[0]]
+def customer_explanation(b, x: pd.DataFrame, preferred_arm: int | None = None) -> dict:
+    """Per-e-mail uplift with refit range, response chances and SHAP drivers for one customer row."""
     sc = b.score(x)
     arms = []
     for k in range(1, b.spec.n_arms):
         arms.append({"arm": k, "name": b.spec.arm_names[k], "uplift": float(sc["tau"][0, k - 1]),
-                     "ci": [float(sc["lo"][0, k - 1]), float(sc["hi"][0, k - 1])] if sc["lo"] is not None else None})
-    best_arm = r.action if r.action > 0 else int(np.argmax(sc["tau"][0])) + 1
-    drivers = b.get_explainer().customer_drivers(x, best_arm)
-    return {"customer_ref": ref, "features": {c: (v.item() if hasattr(v, "item") else v) for c, v in x.iloc[0].items()},
-            "action": r.action, "action_name": b.spec.arm_names[r.action], "group": r.customer_group,
+                     "ci": [float(sc["lo"][0, k - 1]), float(sc["hi"][0, k - 1])] if sc["lo"] is not None else None,
+                     "p_response": float(sc["p_response"][0, k - 1])})
+    best_arm = preferred_arm if preferred_arm else int(np.argmax(sc["tau"][0])) + 1
+    ex = b.get_explainer()
+    return {"features": {c: (v.item() if hasattr(v, "item") else v) for c, v in x.iloc[0].items()},
             "p_control": float(sc["p_control"][0]), "arms": arms, "explained_arm": b.spec.arm_names[best_arm],
-            "drivers": drivers, "surrogate_fidelity_r2": b.get_explainer().fidelity_[best_arm - 1]}
+            "drivers": ex.customer_drivers(x, best_arm), "surrogate_fidelity_r2": ex.fidelity_[best_arm - 1]}
+
+
+@app.get("/api/plans/{plan_id}/customers/{ref}")
+def customer_detail(plan_id: int, ref: str, s: Session = Depends(get_session)):
+    p = get_plan_or_404(s, plan_id)
+    b = get_bundle(p.dataset, p.outcome)
+    r = s.scalar(select(Recommendation).where(Recommendation.plan_id == plan_id, Recommendation.customer_ref == ref))
+    if r is None:
+        raise ApiError(404, "unknown_customer", f"Customer {ref} not in plan {plan_id}")
+    df = b.holdout if p.source == "holdout" else _upload_frame(s, p.source, p.dataset)
+    rows = df[df.customer_ref == ref]
+    if rows.empty:
+        raise ApiError(404, "unknown_customer", f"Customer {ref} not found")
+    detail = customer_explanation(b, rows[b.features].iloc[[0]], r.action if r.action > 0 else None)
+    return {"customer_ref": ref, "action": r.action, "action_name": b.spec.arm_names[r.action], "group": r.customer_group,
+            **detail}
 
 
 class ApproveRequest(BaseModel):
@@ -370,12 +391,12 @@ class ApproveRequest(BaseModel):
 
 @app.post("/api/plans/{plan_id}/approve", dependencies=[Depends(require_key)])
 def approve(plan_id: int, req: ApproveRequest, s: Session = Depends(get_session)):
-    p = _get_plan(s, plan_id)
+    p = get_plan_or_404(s, plan_id)
     if p.approval:
         raise ApiError(409, "already_approved", "Plan is already approved")
-    s.add(Approval(plan_id=plan_id, approved_by=req.approved_by))
+    s.add(Approval(plan_id=plan_id, approved_by=req.approved_by.strip()))
     p.status = "approved"
-    audit(s, "approve_plan", f"plan:{plan_id}", {"approved_by": req.approved_by})
+    audit(s, "approve_plan", f"plan:{plan_id}", {"approved_by": req.approved_by.strip()})
     s.commit()
     s.refresh(p)
     return _plan_summary(p)
@@ -383,14 +404,15 @@ def approve(plan_id: int, req: ApproveRequest, s: Session = Depends(get_session)
 
 @app.get("/api/plans/{plan_id}/export")
 def export(plan_id: int, s: Session = Depends(get_session)):
-    p = _get_plan(s, plan_id)
+    p = get_plan_or_404(s, plan_id)
     if p.status != "approved":
         raise ApiError(409, "not_approved", "A plan must be approved by a person before it can be exported")
     spec = SPECS[p.dataset]
     rows = s.scalars(select(Recommendation).where(Recommendation.plan_id == plan_id, Recommendation.action > 0)
                      .order_by(Recommendation.rank)).all()
     df = pd.DataFrame([{"customer_ref": r.customer_ref, "send": spec.arm_names[r.action], "estimated_uplift": round(r.uplift, 5),
-                        "group": r.customer_group, "rank": r.rank} for r in rows])
+                        "group": r.customer_group, "rank": r.rank} for r in rows],
+                      columns=["customer_ref", "send", "estimated_uplift", "group", "rank"])
     audit(s, "export_plan", f"plan:{plan_id}", {"rows": len(df)})
     s.commit()
     buf = io.StringIO()
@@ -401,5 +423,26 @@ def export(plan_id: int, s: Session = Depends(get_session)):
 
 @app.get("/api/audit")
 def audit_log(s: Session = Depends(get_session)):
-    return [{"at": a.at.isoformat(), "action": a.action, "entity": a.entity, "detail": a.detail}
+    return [{"at": iso(a.at), "action": a.action, "entity": a.entity, "detail": a.detail}
             for a in s.scalars(select(AuditLog).order_by(AuditLog.id.desc()).limit(100))]
+
+
+# ------------------------------------------------------------------ feature modules
+from . import leads, studio  # noqa: E402  (they use make_plan and the helpers above)
+
+app.include_router(leads.router)
+app.include_router(studio.router)
+
+
+# ------------------------------------------------------------------ web app (built React files), same origin as the API
+if (settings.STATIC_DIR / "index.html").exists():
+    app.mount("/assets", StaticFiles(directory=settings.STATIC_DIR / "assets"), name="assets")
+
+    @app.get("/{path:path}", include_in_schema=False)
+    def web_app(path: str):
+        if path.startswith("api/"):
+            raise ApiError(404, "not_found", "Unknown API path")
+        f = (settings.STATIC_DIR / path).resolve()
+        if path and f.is_file() and settings.STATIC_DIR.resolve() in f.parents:
+            return FileResponse(f)
+        return FileResponse(settings.STATIC_DIR / "index.html")
